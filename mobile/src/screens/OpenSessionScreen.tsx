@@ -22,9 +22,11 @@ import {
   Button,
   Card,
   CloseButton,
+  CountUp,
   EmptyState,
   Header,
   Loading,
+  LiveDot,
   Screen,
   SectionTitle,
   StatusCard,
@@ -48,6 +50,12 @@ const DURATION_OPTIONS: { label: string; value: number | null }[] = [
   { label: 'Không giới hạn', value: null },
 ];
 
+const RSSI_OPTIONS: { label: string; value: number }[] = [
+  { label: 'Gần (~2m · -70 dBm)', value: -70 },
+  { label: 'Phòng học (~4m · -80 dBm)', value: -80 },
+  { label: 'Hội trường (~8m · -90 dBm)', value: -90 },
+];
+
 type BleState = 'starting' | 'advertising' | 'denied' | 'error';
 
 export default function OpenSessionScreen({ route, navigation }: Props) {
@@ -69,6 +77,7 @@ export default function OpenSessionScreen({ route, navigation }: Props) {
   const [title, setTitle] = useState('');
   const [room, setRoom] = useState('');
   const [duration, setDuration] = useState<number | null>(60);
+  const [minRssi, setMinRssi] = useState<number>(-80);
   const [showQr, setShowQr] = useState(false);
   const [search, setSearch] = useState('');
   const [now, setNow] = useState(serverNow());
@@ -131,7 +140,12 @@ export default function OpenSessionScreen({ route, navigation }: Props) {
     setOpenError(null);
     setOpening(true);
     try {
-      await openSession(clubId, user.uid, { title, room, durationMin: duration });
+      await openSession(clubId, user.uid, {
+        title,
+        room,
+        durationMin: duration,
+        minRssiThreshold: minRssi,
+      });
     } catch (err) {
       setOpenError(String((err as Error)?.message ?? err));
     } finally {
@@ -151,7 +165,7 @@ export default function OpenSessionScreen({ route, navigation }: Props) {
     setClosing(true);
     stopAdvertising();
     try {
-      await closeSession(clubId, session.id);
+      await closeSession(clubId, session.id, session.backendSessionId);
       setConfirmClose(false);
       if (auto) {
         void dialog.alert({
@@ -231,6 +245,28 @@ export default function OpenSessionScreen({ route, navigation }: Props) {
             })}
           </View>
           <Text style={styles.durationHint}>Phiên tự đóng khi hết giờ. Bạn vẫn có thể đóng sớm.</Text>
+        </View>
+        <View style={styles.durationBlock}>
+          <Text style={styles.durationLabel}>Phạm vi tín hiệu BLE (RSSI tối thiểu)</Text>
+          <View style={styles.chips}>
+            {RSSI_OPTIONS.map((o) => {
+              const active = o.value === minRssi;
+              return (
+                <TouchableOpacity
+                  key={o.label}
+                  onPress={() => setMinRssi(o.value)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  style={[styles.chip, active && styles.chipActive]}
+                >
+                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{o.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          <Text style={styles.durationHint}>
+            Backend API sẽ kiểm tra sóng Bluetooth của thành viên đạt ngưỡng này để chống điểm danh từ xa.
+          </Text>
         </View>
         <StatusCard
           tone="info"
@@ -328,8 +364,11 @@ export default function OpenSessionScreen({ route, navigation }: Props) {
       {session.room ? <Text style={styles.sessionMeta}>Phòng {session.room}</Text> : null}
 
       <View style={styles.summary} accessibilityRole="summary">
-        <Text style={styles.summaryEyebrow}>{timerLabel}</Text>
-        <Text style={styles.summaryCount}>{checkins.length} người đã điểm danh</Text>
+        <View style={styles.eyebrowRow}>
+          <LiveDot color="#4ADE80" />
+          <Text style={styles.summaryEyebrow}>{timerLabel}</Text>
+        </View>
+        <CountUp value={checkins.length} style={styles.summaryCount} suffix=" người đã điểm danh" />
         <Text style={styles.summaryLine}>{bleLine}</Text>
       </View>
 
@@ -369,6 +408,7 @@ export default function OpenSessionScreen({ route, navigation }: Props) {
                 clubName,
                 sessionId: session.id,
                 sessionTitle: session.title,
+                backendSessionId: session.backendSessionId ?? null,
               })
             }
           />
@@ -408,6 +448,9 @@ export default function OpenSessionScreen({ route, navigation }: Props) {
                 <Text style={styles.personMeta}>
                   {item.studentId ? `${item.studentId} · ` : ''}
                   {formatTime(item.checkedInAt)}
+                  {typeof item.rssi === 'number'
+                    ? ` · ${item.rssi} dBm${typeof item.distanceMeters === 'number' ? ` (~${item.distanceMeters}m)` : ''}`
+                    : ''}
                 </Text>
               </View>
               <Badge label={methodLabel[item.method]} tone={methodTone[item.method]} />
@@ -447,6 +490,7 @@ const createStyles = (colors: Palette) =>
   sessionTitle: { ...typography.title, color: colors.link },
   sessionMeta: { ...typography.small, color: colors.muted, marginTop: -spacing.sm },
   summary: { backgroundColor: colors.primary, borderRadius: radius.lg, padding: spacing.xl, gap: 4 },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   summaryEyebrow: { ...typography.caption, color: '#BFDBFE', fontWeight: '700', letterSpacing: 0.8 },
   summaryCount: { fontSize: 24, lineHeight: 30, fontWeight: '700', color: '#FFFFFF' },
   summaryLine: { ...typography.small, color: '#DBEAFE' },

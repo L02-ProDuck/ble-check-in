@@ -1,6 +1,13 @@
-# Compiled output
-/dist
-/node_modules
+# Dependencies & Build Outputs
+node_modules/
+backend/dist/
+backend/node_modules/
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/android/
+mobile/ios/
 
 # Logs
 logs
@@ -18,6 +25,8 @@ Thumbs.db
 .env
 .env.local
 .env.*.local
+backend/.env
+mobile/.env
 
 # IDEs
 .idea
@@ -29,9 +38,16 @@ Thumbs.db
 *.sw?
 
 # Prisma
-/prisma/*.db
-/prisma/*.db-journal
+*.db
+*.db-journal
 
-# Temporary files
-README.old.md
-
+# Native build artifacts
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+*.apk
+*.aab
+*.ipa

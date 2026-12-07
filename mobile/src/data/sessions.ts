@@ -11,7 +11,8 @@ import {
   writeBatch,
 } from '@firebase/firestore';
 import { db } from '../firebase/config';
-import { randomSessionCode } from '../ble/constants';
+import { randomSessionCode, sessionServiceUuid } from '../ble/constants';
+import { closeBackendSession, createBackendSession, submitBackendCheckIn } from '../api/backendApi';
 import { CheckInRecord, CheckInSession } from '../types/models';
 import { timestampToMillis } from './firestoreUtil';
 import { serverNow } from './serverClock';
@@ -28,6 +29,8 @@ function toSession(id: string, clubId: string, data: Record<string, unknown>): C
     closedAt: data.closedAt ? timestampToMillis(data.closedAt) : null,
     room: (data.room as string | undefined) || null,
     durationMin: typeof data.durationMin === 'number' ? data.durationMin : null,
+    backendSessionId: (data.backendSessionId as string | undefined) || null,
+    minRssiThreshold: typeof data.minRssiThreshold === 'number' ? data.minRssiThreshold : -80,
   };
 }
 
@@ -44,30 +47,62 @@ export function isSessionExpired(session: CheckInSession, now = serverNow()): bo
 export async function openSession(
   clubId: string,
   uid: string,
-  details: { title?: string; room?: string; durationMin?: number | null } = {}
-): Promise<{ id: string; bleCode: string }> {
+  details: {
+    title?: string;
+    room?: string;
+    durationMin?: number | null;
+    minRssiThreshold?: number;
+  } = {}
+): Promise<{ id: string; bleCode: string; backendSessionId: string | null }> {
   const sessionRef = doc(collection(db, 'clubs', clubId, 'sessions'));
   const bleCode = randomSessionCode();
+  const title = details.title?.trim() || `Phiên ${new Date().toLocaleString('vi-VN')}`;
+  const room = details.room?.trim() || null;
+  const durationMin = details.durationMin && details.durationMin > 0 ? details.durationMin : null;
+  const minRssiThreshold = details.minRssiThreshold ?? -80;
+
+  // Đồng bộ tạo phiên trên NestJS + Neon PostgreSQL backend (best-effort, không chặn offline)
+  const backendSession = await createBackendSession({
+    title,
+    clubCode: clubId,
+    description: room ? `Phòng ${room}` : null,
+    beaconUuid: sessionServiceUuid(bleCode),
+    durationMin,
+    minRssiThreshold,
+  });
 
   await setDoc(sessionRef, {
-    title: details.title?.trim() || `Phiên ${new Date().toLocaleString('vi-VN')}`,
-    room: details.room?.trim() || null,
-    durationMin: details.durationMin && details.durationMin > 0 ? details.durationMin : null,
+    title,
+    room,
+    durationMin,
     status: 'open',
     bleCode,
     openedBy: uid,
     openedAt: serverTimestamp(),
     closedAt: null,
+    backendSessionId: backendSession?.id ?? null,
+    minRssiThreshold: backendSession?.minRssiThreshold ?? minRssiThreshold,
   });
 
-  return { id: sessionRef.id, bleCode };
+  return {
+    id: sessionRef.id,
+    bleCode,
+    backendSessionId: backendSession?.id ?? null,
+  };
 }
 
-export async function closeSession(clubId: string, sessionId: string): Promise<void> {
+export async function closeSession(
+  clubId: string,
+  sessionId: string,
+  backendSessionId?: string | null
+): Promise<void> {
   await updateDoc(doc(db, 'clubs', clubId, 'sessions', sessionId), {
     status: 'closed',
     closedAt: serverTimestamp(),
   });
+  if (backendSessionId) {
+    void closeBackendSession(backendSessionId);
+  }
 }
 
 export function subscribeActiveSession(
@@ -110,6 +145,8 @@ export function subscribeCheckins(
           method: data.method,
           checkedInAt: timestampToMillis(data.checkedInAt),
           studentId: (data.studentId as string | undefined) || null,
+          rssi: typeof data.rssi === 'number' ? data.rssi : null,
+          distanceMeters: typeof data.distanceMeters === 'number' ? data.distanceMeters : null,
         } as CheckInRecord;
       })
     );
@@ -123,7 +160,7 @@ export function subscribeCheckins(
 export async function manualCheckIn(
   clubId: string,
   clubName: string,
-  session: { id: string; title: string },
+  session: { id: string; title: string; backendSessionId?: string | null },
   member: { uid: string; displayName: string; studentId: string | null }
 ): Promise<void> {
   const batch = writeBatch(db);
@@ -142,4 +179,13 @@ export async function manualCheckIn(
     checkedInAt: serverTimestamp(),
   });
   await batch.commit();
+
+  if (session.backendSessionId) {
+    void submitBackendCheckIn({
+      backendSessionId: session.backendSessionId,
+      studentId: member.studentId || member.uid,
+      studentName: member.displayName,
+      method: 'manual',
+    }).catch(() => undefined);
+  }
 }

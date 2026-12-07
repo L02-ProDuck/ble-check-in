@@ -4,7 +4,7 @@ import { closeSession, isSessionExpired } from '../data/sessions';
 import { CheckInSession } from '../types/models';
 
 // Owner-side cleanup that must not depend on one particular screen being open:
-//  - an expired session gets closed in Firestore (there is no server job);
+//  - an expired session gets closed in Firestore + Backend API;
 //  - Bluetooth advertising stops once the club has no open session.
 // `loaded` guards against treating the initial "no data yet" null as "closed".
 export function useSessionHousekeeping(
@@ -25,7 +25,7 @@ export function useSessionHousekeeping(
     if (isSessionExpired(session, now) && closedRef.current !== session.id) {
       closedRef.current = session.id;
       stopAdvertisingForClub(clubId);
-      closeSession(clubId, session.id).catch(() => {
+      closeSession(clubId, session.id, session.backendSessionId).catch(() => {
         closedRef.current = null; // retry on the next tick
       });
     }

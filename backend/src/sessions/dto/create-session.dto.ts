@@ -34,49 +34,51 @@ export class CreateSessionDto {
   @IsOptional()
   description?: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: '2026-11-03T17:00:00.000Z',
-    description: 'Thời gian bắt đầu phiên điểm danh (ISO 8601)',
+    description: 'Thời gian bắt đầu phiên điểm danh (ISO 8601). Nếu bỏ trống sẽ mặc định lấy giờ hiện tại.',
   })
   @IsDateString()
-  @IsNotEmpty()
-  startTime: string;
+  @IsOptional()
+  startTime?: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: '2026-11-03T18:30:00.000Z',
-    description: 'Thời gian kết thúc phiên điểm danh (ISO 8601)',
+    description: 'Thời gian kết thúc phiên điểm danh (ISO 8601). Nếu bỏ trống sẽ mặc định mở 4 tiếng.',
   })
   @IsDateString()
-  @IsNotEmpty()
-  endTime: string;
+  @IsOptional()
+  endTime?: string;
 
   @ApiProperty({
     example: 'FDA50693-A4E2-4FB1-AFCF-C6EB07647825',
-    description: 'UUID phát sóng của thiết bị BLE (iBeacon hoặc thiết bị host)',
+    description: 'UUID phát sóng của thiết bị BLE (Service UUID 16-bit/128-bit hoặc iBeacon UUID)',
   })
   @IsString()
   @IsNotEmpty()
   beaconUuid: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 100,
-    description: 'Major number của BLE iBeacon (0 - 65535)',
-    default: 1,
+    description: 'Major number của BLE iBeacon (0 - 65535). Mặc định 0 khi dùng BLE Service UUID từ mobile app.',
+    default: 0,
   })
   @IsInt()
   @Min(0)
   @Max(65535)
-  major: number;
+  @IsOptional()
+  major?: number;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 1,
-    description: 'Minor number của BLE iBeacon (0 - 65535)',
-    default: 1,
+    description: 'Minor number của BLE iBeacon (0 - 65535). Mặc định 0 khi dùng BLE Service UUID từ mobile app.',
+    default: 0,
   })
   @IsInt()
   @Min(0)
   @Max(65535)
-  minor: number;
+  @IsOptional()
+  minor?: number;
 
   @ApiPropertyOptional({
     example: -80,
@@ -96,4 +98,3 @@ export class CreateSessionDto {
   @IsOptional()
   secretToken?: string;
 }
-

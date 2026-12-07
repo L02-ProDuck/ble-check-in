@@ -10,6 +10,12 @@ export async function checkIn(params: {
   displayName: string;
   studentId?: string | null;
   method: CheckInMethod;
+  backendSessionId?: string | null;
+  beaconUuid?: string | null;
+  rssi?: number | null;
+  distanceMeters?: number | null;
+  deviceId?: string | null;
+  syncedBackend?: boolean;
 }): Promise<void> {
   await enqueueCheckIn({
     id: `${params.clubId}_${params.sessionId}_${params.uid}`,
@@ -22,5 +28,11 @@ export async function checkIn(params: {
     studentId: params.studentId ?? null,
     method: params.method,
     checkedInAt: Date.now(),
+    backendSessionId: params.backendSessionId ?? null,
+    beaconUuid: params.beaconUuid ?? null,
+    rssi: params.rssi ?? null,
+    distanceMeters: params.distanceMeters ?? null,
+    deviceId: params.deviceId ?? null,
+    syncedBackend: params.syncedBackend ?? false,
   });
 }

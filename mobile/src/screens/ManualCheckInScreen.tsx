@@ -27,7 +27,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ManualCheckIn'>;
 export default function ManualCheckInScreen({ route, navigation }: Props) {
   const colors = useColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const { clubId, clubName, sessionId, sessionTitle } = route.params;
+  const { clubId, clubName, sessionId, sessionTitle, backendSessionId } = route.params;
   const [members, setMembers] = useState<ClubMember[] | null>(null);
   const [checkins, setCheckins] = useState<CheckInRecord[]>([]);
   const [search, setSearch] = useState('');
@@ -48,7 +48,12 @@ export default function ManualCheckInScreen({ route, navigation }: Props) {
     setError(null);
     setBusyUid(member.uid);
     try {
-      await manualCheckIn(clubId, clubName, { id: sessionId, title: sessionTitle }, member);
+      await manualCheckIn(
+        clubId,
+        clubName,
+        { id: sessionId, title: sessionTitle, backendSessionId },
+        member
+      );
     } catch {
       setError(`Chưa ghi nhận được cho ${member.displayName}. Kiểm tra kết nối và thử lại.`);
     } finally {

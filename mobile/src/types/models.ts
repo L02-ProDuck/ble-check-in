@@ -30,6 +30,10 @@ export interface CheckInSession {
   room: string | null;
   /** Planned length in minutes; null = no fixed end. */
   durationMin: number | null;
+  /** Linked session UUID on NestJS + Neon PostgreSQL backend (null if opened offline). */
+  backendSessionId?: string | null;
+  /** Minimum BLE RSSI (dBm) required to accept proximity check-in (e.g. -80). */
+  minRssiThreshold?: number | null;
 }
 
 export type CheckInMethod = 'ble' | 'qr' | 'manual';
@@ -40,6 +44,10 @@ export interface CheckInRecord {
   method: CheckInMethod;
   checkedInAt: number;
   studentId: string | null;
+  /** Measured BLE RSSI (dBm) when checked in via Bluetooth. */
+  rssi?: number | null;
+  /** Estimated proximity distance in meters verified by backend. */
+  distanceMeters?: number | null;
 }
 
 export interface ClubMember {

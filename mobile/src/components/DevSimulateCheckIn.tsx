@@ -6,6 +6,8 @@ import { useAuth } from '../auth/AuthContext';
 import { RootStackParamList } from '../navigation/types';
 import { subscribeMyClubs } from '../data/clubs';
 import { checkIn } from '../data/checkin';
+import { sessionServiceUuid } from '../ble/constants';
+import { submitBackendCheckIn } from '../api/backendApi';
 import { isSessionExpired, subscribeActiveSession, subscribeCheckins } from '../data/sessions';
 import { CheckInSession, MyClub } from '../types/models';
 import { Badge, Button, Card } from './ui';
@@ -77,6 +79,27 @@ function ClubRow({ club }: { club: MyClub }) {
     setError(null);
     setBusy(true);
     try {
+      const beaconUuid = sessionServiceUuid(session.bleCode);
+      const simulatedRssi = -65;
+      let distanceMeters: number | null = null;
+      let syncedBackend = false;
+
+      if (session.backendSessionId) {
+        const res = await submitBackendCheckIn({
+          backendSessionId: session.backendSessionId,
+          studentId: studentId || user.uid,
+          studentName: user.displayName ?? user.email ?? 'Không rõ',
+          method: 'ble',
+          deviceId: 'Android Emulator (DEV)',
+          beaconUuid,
+          rssi: simulatedRssi,
+        });
+        if (res.ok) {
+          syncedBackend = true;
+          distanceMeters = res.distanceMeters;
+        }
+      }
+
       await checkIn({
         clubId: club.clubId,
         clubName: club.name,
@@ -86,11 +109,17 @@ function ClubRow({ club }: { club: MyClub }) {
         displayName: user.displayName ?? user.email ?? 'Không rõ',
         studentId,
         method: 'ble',
+        backendSessionId: session.backendSessionId ?? null,
+        beaconUuid,
+        rssi: simulatedRssi,
+        distanceMeters,
+        deviceId: 'Android Emulator (DEV)',
+        syncedBackend,
       });
       // Land on the real check-in screen, which shows the "Bạn đã có mặt!" receipt.
       navigation.navigate('CheckIn', { clubId: club.clubId, clubName: club.name });
-    } catch {
-      setError('Chưa ghi nhận được. Thử lại.');
+    } catch (err) {
+      setError((err as Error)?.message || 'Chưa ghi nhận được. Thử lại.');
     } finally {
       setBusy(false);
     }

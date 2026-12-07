@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -41,13 +42,24 @@ export class CheckInRequestDto {
   @IsOptional()
   deviceId?: string;
 
-  @ApiProperty({
-    description: 'Dữ liệu quét sóng BLE thực tế từ điện thoại',
+  @ApiPropertyOptional({
+    example: 'ble',
+    enum: ['ble', 'qr', 'manual'],
+    default: 'ble',
+    description: 'Phương thức điểm danh: ble (mặc định, yêu cầu beaconData), qr (dự phòng), hoặc manual (chủ nhiệm điểm danh tay).',
+  })
+  @IsIn(['ble', 'qr', 'manual'])
+  @IsOptional()
+  method?: 'ble' | 'qr' | 'manual';
+
+  @ApiPropertyOptional({
+    description: 'Dữ liệu quét sóng BLE thực tế từ điện thoại (bắt buộc khi method = ble)',
     type: ScannedBeaconDto,
   })
   @ValidateNested()
   @Type(() => ScannedBeaconDto)
-  beaconData: ScannedBeaconDto;
+  @IsOptional()
+  beaconData?: ScannedBeaconDto;
 
   @ApiPropertyOptional({
     example: 'SEC-8899',
@@ -57,4 +69,3 @@ export class CheckInRequestDto {
   @IsOptional()
   secretToken?: string;
 }
-

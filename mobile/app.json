@@ -1,17 +1,17 @@
 {
   "expo": {
     "name": "Điểm danh gần",
-    "slug": "diem-danh-gan",
+    "slug": "ble-check-in",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.diemdanhgan.prototype"
+      "bundleIdentifier": "com.produck.blecheckin"
     },
     "android": {
-      "package": "com.diemdanhgan.prototype",
+      "package": "com.produck.blecheckin",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -27,23 +27,21 @@
       [
         "react-native-ble-lite",
         {
-          "bluetoothAlwaysPermission": "Điểm danh gần uses Bluetooth to find nearby devices for check-in",
-          "bluetoothPeripheralPermission": "Điểm danh gần uses Bluetooth to advertise your check-in session to nearby devices"
+          "bluetoothAlwaysPermission": "Điểm danh gần sử dụng Bluetooth để tìm thiết bị gần đó và điểm danh",
+          "bluetoothPeripheralPermission": "Điểm danh gần sử dụng Bluetooth để phát sóng phiên điểm danh cho thành viên xung quanh"
         }
       ],
       "expo-sharing",
       [
         "expo-camera",
         {
-          "cameraPermission": "Điểm danh gần uses the camera to scan check-in QR codes",
+          "cameraPermission": "Điểm danh gần sử dụng camera để quét mã QR điểm danh dự phòng",
           "recordAudioAndroid": false
         }
       ]
     ],
     "extra": {
-      "eas": {
-        "projectId": "6fe6ea46-1309-47b0-8b2c-e2ed674648cd"
-      }
+      "apiBaseUrl": "https://ble-check-in-api.onrender.com"
     }
   }
 }

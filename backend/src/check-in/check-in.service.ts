@@ -23,7 +23,15 @@ export class CheckInService {
   }
 
   async processCheckIn(dto: CheckInRequestDto) {
-    const { sessionId, studentId, studentName, deviceId, beaconData, secretToken } = dto;
+    const {
+      sessionId,
+      studentId,
+      studentName,
+      deviceId,
+      beaconData,
+      secretToken,
+      method = 'ble',
+    } = dto;
 
     // 1. Kiểm tra phiên điểm danh có tồn tại không
     const session = await this.prisma.clubSession.findUnique({
@@ -36,9 +44,11 @@ export class CheckInService {
 
     // 2. Kiểm tra trạng thái phiên
     if (session.status !== 'ACTIVE') {
-      throw new BadRequestException(
-        `Phiên điểm danh hiện đang ở trạng thái "${session.status}". Chỉ có thể điểm danh khi phiên ACTIVE.`,
-      );
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'SESSION_CLOSED',
+        message: `Phiên điểm danh hiện đang ở trạng thái "${session.status}". Chỉ có thể điểm danh khi phiên ACTIVE.`,
+      });
     }
 
     // 3. Kiểm tra khung giờ diễn ra phiên
@@ -49,13 +59,15 @@ export class CheckInService {
       );
     }
     if (now > session.endTime) {
-      throw new BadRequestException(
-        `Phiên điểm danh đã kết thúc lúc: ${session.endTime.toISOString()}`,
-      );
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'SESSION_EXPIRED',
+        message: `Phiên điểm danh đã kết thúc lúc: ${session.endTime.toISOString()}`,
+      });
     }
 
-    // 4. Kiểm tra mã PIN bảo mật nếu phiên có cài đặt
-    if (session.secretToken && session.secretToken.trim() !== '') {
+    // 4. Kiểm tra mã PIN bảo mật nếu phiên có cài đặt (chỉ áp dụng khi tự điểm danh BLE)
+    if (method === 'ble' && session.secretToken && session.secretToken.trim() !== '') {
       if (!secretToken || secretToken.trim() !== session.secretToken.trim()) {
         throw new BadRequestException(
           'Mã PIN bảo mật của phiên không chính xác hoặc chưa được cung cấp.',
@@ -63,27 +75,49 @@ export class CheckInService {
       }
     }
 
-    // 5. Xác thực thông số BLE Beacon (UUID, Major, Minor)
-    const normalizedBeaconUuid = beaconData.uuid.toLowerCase().replace(/-/g, '');
-    const sessionBeaconUuid = session.beaconUuid.toLowerCase().replace(/-/g, '');
+    let scannedRssi = 0;
+    let distanceEstimated: number | null = null;
+    let proximityStatus = method === 'qr' ? 'VERIFIED_QR' : 'VERIFIED_MANUAL';
 
-    if (normalizedBeaconUuid !== sessionBeaconUuid) {
-      throw new BadRequestException(
-        `BLE UUID không khớp với thiết bị phát của phiên (Nhận: ${beaconData.uuid}, Yêu cầu: ${session.beaconUuid}).`,
-      );
-    }
+    if (method === 'ble') {
+      if (!beaconData) {
+        throw new BadRequestException('Thiếu dữ liệu quét sóng BLE (beaconData).');
+      }
 
-    if (beaconData.major !== session.major || beaconData.minor !== session.minor) {
-      throw new BadRequestException(
-        `Thông số Major/Minor không khớp (Nhận: ${beaconData.major}/${beaconData.minor}, Yêu cầu: ${session.major}/${session.minor}).`,
-      );
-    }
+      // 5. Xác thực thông số BLE Beacon (UUID, Major, Minor)
+      const normalizedBeaconUuid = beaconData.uuid.toLowerCase().replace(/-/g, '');
+      const sessionBeaconUuid = session.beaconUuid.toLowerCase().replace(/-/g, '');
 
-    // 6. Kiểm tra khoảng cách gần (Proximity check bằng RSSI)
-    if (beaconData.rssi < session.minRssiThreshold) {
-      throw new BadRequestException(
-        `Tín hiệu BLE quá yếu (${beaconData.rssi} dBm < ngưỡng tối thiểu ${session.minRssiThreshold} dBm). Bạn đang ở quá xa thiết bị điểm danh của CLB!`,
-      );
+      if (normalizedBeaconUuid !== sessionBeaconUuid) {
+        throw new BadRequestException({
+          statusCode: 400,
+          code: 'UUID_MISMATCH',
+          message: `BLE UUID không khớp với thiết bị phát của phiên (Nhận: ${beaconData.uuid}, Yêu cầu: ${session.beaconUuid}).`,
+        });
+      }
+
+      const scannedMajor = beaconData.major ?? 0;
+      const scannedMinor = beaconData.minor ?? 0;
+      if (scannedMajor !== session.major || scannedMinor !== session.minor) {
+        throw new BadRequestException(
+          `Thông số Major/Minor không khớp (Nhận: ${scannedMajor}/${scannedMinor}, Yêu cầu: ${session.major}/${session.minor}).`,
+        );
+      }
+
+      // 6. Kiểm tra khoảng cách gần (Proximity check bằng RSSI)
+      if (beaconData.rssi < session.minRssiThreshold) {
+        throw new BadRequestException({
+          statusCode: 400,
+          code: 'TOO_FAR',
+          rssi: beaconData.rssi,
+          minRssiThreshold: session.minRssiThreshold,
+          message: `Tín hiệu BLE quá yếu (${beaconData.rssi} dBm < ngưỡng tối thiểu ${session.minRssiThreshold} dBm). Bạn đang ở quá xa thiết bị điểm danh của CLB!`,
+        });
+      }
+
+      scannedRssi = beaconData.rssi;
+      distanceEstimated = this.calculateDistance(beaconData.rssi, beaconData.txPower ?? -59);
+      proximityStatus = 'VERIFIED_NEARBY';
     }
 
     // 7. Kiểm tra trùng lặp sinh viên đã điểm danh chưa
@@ -102,38 +136,48 @@ export class CheckInService {
       );
     }
 
-    // 8. Tính khoảng cách ước lượng
-    const distanceEstimated = this.calculateDistance(beaconData.rssi, beaconData.txPower ?? -59);
+    const note =
+      method === 'ble'
+        ? `Điểm danh BLE hợp lệ lúc ${now.toLocaleTimeString('vi-VN')} (khoảng cách ~${distanceEstimated}m)`
+        : method === 'qr'
+          ? `Điểm danh QR dự phòng lúc ${now.toLocaleTimeString('vi-VN')}`
+          : `Điểm danh thủ công bởi chủ nhiệm lúc ${now.toLocaleTimeString('vi-VN')}`;
 
-    // 9. Lưu bản ghi điểm danh
+    // 8. Lưu bản ghi điểm danh
     const checkInRecord = await this.prisma.checkInRecord.create({
       data: {
         sessionId,
         studentId: studentId.trim(),
         studentName: studentName.trim(),
         deviceId,
-        scannedRssi: beaconData.rssi,
+        scannedRssi,
         distanceEstimated,
         status: 'SUCCESS',
-        note: `Điểm danh BLE hợp lệ lúc ${now.toLocaleTimeString('vi-VN')} (khoảng cách ~${distanceEstimated}m)`,
+        note,
       },
     });
 
     return {
-      message: 'Điểm danh gần bằng Bluetooth thành công!',
+      message:
+        method === 'ble'
+          ? 'Điểm danh gần bằng Bluetooth thành công!'
+          : method === 'qr'
+            ? 'Điểm danh bằng mã QR thành công!'
+            : 'Điểm danh thủ công thành công!',
       data: {
         recordId: checkInRecord.id,
         studentId: checkInRecord.studentId,
         studentName: checkInRecord.studentName,
         checkInTime: checkInRecord.checkInTime,
         status: checkInRecord.status,
+        method,
         sessionTitle: session.title,
         clubCode: session.clubCode,
         bleVerification: {
           rssi: checkInRecord.scannedRssi,
           distanceEstimatedMeters: distanceEstimated,
           minRssiThreshold: session.minRssiThreshold,
-          proximityStatus: 'VERIFIED_NEARBY',
+          proximityStatus,
         },
       },
     };
@@ -185,4 +229,3 @@ export class CheckInService {
     });
   }
 }
-

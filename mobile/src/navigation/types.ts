@@ -17,7 +17,13 @@ export type RootStackParamList = {
   ClubDetail: { clubId: string; clubName: string; role: MemberRole };
   OpenSession: { clubId: string; clubName: string };
   CheckIn: { clubId: string; clubName: string };
-  ManualCheckIn: { clubId: string; clubName: string; sessionId: string; sessionTitle: string };
+  ManualCheckIn: {
+    clubId: string;
+    clubName: string;
+    sessionId: string;
+    sessionTitle: string;
+    backendSessionId?: string | null;
+  };
   Sessions: { clubId: string; clubName: string };
   SessionDetail: { clubId: string; clubName: string; sessionId: string };
   BleLabTest: undefined;

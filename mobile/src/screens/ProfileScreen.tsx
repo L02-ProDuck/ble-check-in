@@ -11,6 +11,12 @@ import { useColors, useTheme } from '../theme/useTheme';
 import { useDialog } from '../components/Dialog';
 import { useToast } from '../components/Toast';
 import DevSimulateCheckIn from '../components/DevSimulateCheckIn';
+import {
+  checkBackendHealth,
+  DEFAULT_API_BASE_URL,
+  getApiBaseUrl,
+  setApiBaseUrl,
+} from '../api/backendApi';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Profile'>,
@@ -28,8 +34,39 @@ export default function ProfileScreen({ navigation }: Props) {
   const [idDraft, setIdDraft] = useState('');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<'ok' | 'error' | null>(null);
+  const [apiUrl, setApiUrl] = useState(DEFAULT_API_BASE_URL);
+  const [savedApiUrl, setSavedApiUrl] = useState(DEFAULT_API_BASE_URL);
+  const [checkingApi, setCheckingApi] = useState(false);
 
   useEffect(() => setIdDraft(studentId ?? ''), [studentId]);
+
+  useEffect(() => {
+    void getApiBaseUrl().then((url) => {
+      setApiUrl(url);
+      setSavedApiUrl(url);
+    });
+  }, []);
+
+  const onSaveApiUrl = async () => {
+    const next = await setApiBaseUrl(apiUrl);
+    setApiUrl(next);
+    setSavedApiUrl(next);
+    toast.show('Đã lưu địa chỉ Backend API');
+  };
+
+  const onCheckBackend = async () => {
+    setCheckingApi(true);
+    try {
+      const res = await checkBackendHealth(apiUrl);
+      if (res.ok) {
+        toast.show(`Kết nối thành công (${res.latencyMs}ms)`);
+      } else {
+        toast.show(res.error || 'Không kết nối được Backend');
+      }
+    } finally {
+      setCheckingApi(false);
+    }
+  };
 
   const onSignOut = async () => {
     const ok = await dialog.confirm({
@@ -102,6 +139,38 @@ export default function ProfileScreen({ navigation }: Props) {
           onChange={setMode}
         />
         <Text style={styles.toolBody}>"Hệ thống" tự đổi sáng/tối theo cài đặt của điện thoại.</Text>
+      </Card>
+
+      <SectionTitle>Máy chủ Backend (Render / Neon)</SectionTitle>
+      <Card style={{ gap: spacing.md }}>
+        <TextField
+          label="API Base URL"
+          placeholder={DEFAULT_API_BASE_URL}
+          hint="Dùng để xác thực độ gần BLE (RSSI) và đồng bộ phiên với Neon PostgreSQL."
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          value={apiUrl}
+          onChangeText={setApiUrl}
+        />
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <Button
+              title="Lưu URL"
+              variant="secondary"
+              onPress={onSaveApiUrl}
+              disabled={apiUrl.trim() === savedApiUrl}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button
+              title="Kiểm tra"
+              variant="secondary"
+              onPress={onCheckBackend}
+              loading={checkingApi}
+            />
+          </View>
+        </View>
       </Card>
 
       <SectionTitle>Công cụ</SectionTitle>

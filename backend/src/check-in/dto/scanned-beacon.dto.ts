@@ -10,23 +10,27 @@ export class ScannedBeaconDto {
   @IsNotEmpty()
   uuid: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 100,
-    description: 'Major number quét được từ Beacon',
+    description: 'Major number quét được từ Beacon (mặc định 0 với Service UUID từ mobile app)',
+    default: 0,
   })
   @IsInt()
   @Min(0)
   @Max(65535)
-  major: number;
+  @IsOptional()
+  major?: number;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 1,
-    description: 'Minor number quét được từ Beacon',
+    description: 'Minor number quét được từ Beacon (mặc định 0 với Service UUID từ mobile app)',
+    default: 0,
   })
   @IsInt()
   @Min(0)
   @Max(65535)
-  minor: number;
+  @IsOptional()
+  minor?: number;
 
   @ApiProperty({
     example: -65,
@@ -46,4 +50,3 @@ export class ScannedBeaconDto {
   @IsOptional()
   txPower?: number;
 }
-

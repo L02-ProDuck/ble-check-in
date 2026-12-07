@@ -8,6 +8,11 @@ import { sessionServiceUuid } from '../ble/constants';
 import { requestBlePermissions } from '../ble/permissions';
 import { isSessionExpired, subscribeActiveSession, subscribeCheckins } from '../data/sessions';
 import { checkIn } from '../data/checkin';
+import {
+  BackendProximityError,
+  BackendSessionError,
+  submitBackendCheckIn,
+} from '../api/backendApi';
 import { CheckInRecord, CheckInSession } from '../types/models';
 import { RootStackParamList } from '../navigation/types';
 import { Button, Card, Header, HeroState, Loading, Screen, StatusCard } from '../components/ui';
@@ -21,6 +26,7 @@ type Phase =
   | 'idle'
   | 'scanning' // BLE scan running
   | 'nosignal' // BLE scan timed out
+  | 'too-far' // BLE signal weaker than session minRssiThreshold
   | 'denied' // BLE or camera permission refused
   | 'recording' // writing the check-in
   | 'camera' // QR camera open
@@ -40,6 +46,7 @@ export default function CheckInScreen({ route, navigation }: Props) {
   const [session, setSession] = useState<CheckInSession | null | undefined>(undefined);
   const [checkedIn, setCheckedIn] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
+  const [tooFarDetail, setTooFarDetail] = useState<{ rssi: number; threshold: number } | null>(null);
   const [deniedWhat, setDeniedWhat] = useState<'bluetooth' | 'camera'>('bluetooth');
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const scanningRef = useRef(false);
@@ -72,24 +79,81 @@ export default function CheckInScreen({ route, navigation }: Props) {
     };
   }, []);
 
-  const doCheckIn = async (method: 'ble' | 'qr') => {
+  const doCheckIn = async (
+    method: 'ble' | 'qr',
+    bleInfo?: { uuid: string; rssi: number; deviceId?: string }
+  ) => {
     if (!session || !user || handledRef.current) return;
     if (isSessionExpired(session)) {
       setPhase('expired');
       return;
     }
     handledRef.current = true;
+    setTooFarDetail(null);
     setPhase('recording');
     try {
+      const displayName = user.displayName ?? user.email ?? 'Không rõ';
+      const threshold = session.minRssiThreshold ?? -80;
+      let distanceMeters: number | null = null;
+      let syncedBackend = false;
+
+      if (session.backendSessionId) {
+        try {
+          const result = await submitBackendCheckIn({
+            backendSessionId: session.backendSessionId,
+            studentId: studentId || user.uid,
+            studentName: displayName,
+            method,
+            deviceId: bleInfo?.deviceId,
+            beaconUuid: bleInfo?.uuid,
+            rssi: bleInfo?.rssi,
+          });
+          if (result.ok) {
+            syncedBackend = true;
+            distanceMeters = result.distanceMeters;
+          } else if (method === 'ble' && bleInfo && bleInfo.rssi < threshold) {
+            // Backend tạm không kết nối được -> kiểm tra ngưỡng RSSI ngay tại máy
+            handledRef.current = false;
+            setTooFarDetail({ rssi: Math.round(bleInfo.rssi), threshold });
+            setPhase('too-far');
+            return;
+          }
+        } catch (err) {
+          if (err instanceof BackendProximityError) {
+            handledRef.current = false;
+            setTooFarDetail({ rssi: err.rssi, threshold: err.minRssiThreshold });
+            setPhase('too-far');
+            return;
+          }
+          if (err instanceof BackendSessionError) {
+            handledRef.current = false;
+            setPhase(err.code === 'UUID_MISMATCH' ? 'nosignal' : 'expired');
+            return;
+          }
+        }
+      } else if (method === 'ble' && bleInfo && bleInfo.rssi < threshold) {
+        // Phiên mở offline không có backendSessionId -> vẫn chặn RSSI quá yếu
+        handledRef.current = false;
+        setTooFarDetail({ rssi: Math.round(bleInfo.rssi), threshold });
+        setPhase('too-far');
+        return;
+      }
+
       await checkIn({
         clubId,
         clubName,
         sessionId: session.id,
         sessionTitle: session.title,
         uid: user.uid,
-        displayName: user.displayName ?? user.email ?? 'Không rõ',
+        displayName,
         studentId,
         method,
+        backendSessionId: session.backendSessionId ?? null,
+        beaconUuid: bleInfo?.uuid ?? null,
+        rssi: bleInfo ? Math.round(bleInfo.rssi) : null,
+        distanceMeters,
+        deviceId: bleInfo?.deviceId ?? null,
+        syncedBackend,
       });
       setCheckedIn(true);
       setPhase('idle');
@@ -119,7 +183,11 @@ export default function CheckInScreen({ route, navigation }: Props) {
       if (event.uuid.toLowerCase() !== sessionUuid) return;
       subscription.remove();
       stopBleScan();
-      void doCheckIn('ble');
+      void doCheckIn('ble', {
+        uuid: event.uuid,
+        rssi: event.rssi,
+        deviceId: event.deviceId,
+      });
     });
 
     try {
@@ -214,6 +282,14 @@ export default function CheckInScreen({ route, navigation }: Props) {
           <ReceiptRow label="Buổi" value={session?.title ?? clubName} />
           <ReceiptRow label="Thời gian" value={formatDateTime(myRecord?.checkedInAt ?? Date.now())} />
           <ReceiptRow label="Phương thức" value={myRecord ? methodLabel[myRecord.method] : '—'} />
+          {typeof myRecord?.rssi === 'number' ? (
+            <ReceiptRow
+              label="Tín hiệu BLE"
+              value={`${myRecord.rssi} dBm${
+                typeof myRecord.distanceMeters === 'number' ? ` (~${myRecord.distanceMeters}m)` : ''
+              }`}
+            />
+          ) : null}
           <ReceiptRow label="Trạng thái" value="Có mặt" />
         </Card>
       </Screen>
@@ -282,6 +358,31 @@ export default function CheckInScreen({ route, navigation }: Props) {
             isBt
               ? 'Cho phép Bluetooth trong Cài đặt để điểm danh tự động, hoặc quét mã QR.'
               : 'Cho phép camera trong Cài đặt để quét mã QR, hoặc dùng Bluetooth.'
+          }
+        />
+      </Screen>
+    );
+  }
+
+  if (phase === 'too-far') {
+    return (
+      <Screen
+        header={header}
+        footer={
+          <>
+            <Button title="Đến gần hơn & thử lại" onPress={startBleScan} />
+            <Button title="Quét mã QR dự phòng" variant="secondary" onPress={onOpenCamera} />
+          </>
+        }
+      >
+        <HeroState
+          tone="warning"
+          icon="alert"
+          title="Bạn đang ở quá xa"
+          subtitle={
+            tooFarDetail
+              ? `Tín hiệu Bluetooth đo được là ${tooFarDetail.rssi} dBm (cần tối thiểu ${tooFarDetail.threshold} dBm). Hãy đứng gần người tổ chức hơn rồi thử lại.`
+              : 'Tín hiệu Bluetooth quá yếu. Hãy tiến lại gần người tổ chức rồi thử lại.'
           }
         />
       </Screen>

@@ -1,146 +1,103 @@
-# 📱 BLE Proximity Attendance Check-in API
+# 📱 BLE Check-in — Ứng dụng Điểm danh gần bằng Bluetooth (Monorepo)
 
-> **Dự án:** Ứng dụng mobile điểm danh gần bằng Bluetooth (BLE proximity check-in) cho CLB / nhóm hoạt động sinh viên  
-> **Backend Framework:** NestJS (TypeScript)  
-> **ORM & Database:** Prisma ORM & Neon Serverless PostgreSQL  
-> **API Docs & Testing:** Swagger UI (OpenAPI 3.0)  
-> **Cloud Deployment:** Render (Web Service)
+> **Dự án môn học (`L02-ProDuck` — CO3043):** Ứng dụng mobile điểm danh gần bằng Bluetooth Low Energy (BLE proximity check-in) cho câu lạc bộ và nhóm hoạt động sinh viên.
 
----
-
-## 📋 Mục lục
-1. [Giới thiệu dự án](#1-giới-thiệu-dự-án)
-2. [Cơ chế điểm danh gần bằng BLE (Proximity Verification)](#2-cơ-chế-điểm-danh-gần-bằng-ble)
-3. [Chi tiết 2 Bộ API Collections](#3-chi-tiết-2-bộ-api-collections)
-4. [Hướng dẫn Cấu hình Neon PostgreSQL](#4-hướng-dẫn-cấu-hình-neon-postgresql)
-5. [Hướng dẫn Deploy lên Render](#5-hướng-dẫn-deploy-lên-render)
-6. [Chạy Local Development & Seed Dữ liệu](#6-chạy-local-development--seed-dữ-liệu)
-7. [Nộp bài & Kiểm thử Swagger](#7-nộp-bài--kiểm-thử-swagger)
+| Liên kết | Đường dẫn |
+| :--- | :--- |
+| **Landing page** | https://l02-produck.github.io/ble-check-in/ |
+| **Mã nguồn chính thức** | https://github.com/L02-ProDuck/ble-check-in |
+| **Figma (thiết kế)** | [MOBILE-APP-UI](https://www.figma.com/design/fHnErTBBjMs503SmiZFgF9/MOBILE-APP-UI?node-id=1480-0) |
+| **Behance case study** | [BLE Check-in Case Study](https://www.behance.net/gallery/258911103/BLE-Check-in-Mobile-Attendance-App-UIUX-Case-Study) |
+| **Kịch bản kiểm thử Swagger** | [backend/SWAGGER_TESTING_FLOW.md](./backend/SWAGGER_TESTING_FLOW.md) |
 
 ---
 
-## 1. Giới thiệu dự án
+## 🗂️ Cấu trúc Monorepo
 
-Hệ thống cung cấp giải pháp điểm danh sinh viên/thành viên CLB khi tham gia các buổi sinh hoạt offline. Thay vì điểm danh thủ công hoặc quét mã QR (dễ bị chụp ảnh gửi cho người ở nhà điểm danh hộ), hệ thống sử dụng công nghệ **Bluetooth Low Energy (BLE)**:
-- Ban tổ chức/Chủ nhiệm CLB bật phát sóng BLE (hoặc đặt Beacon cố định tại phòng).
-- Điện thoại thành viên quét tín hiệu BLE xung quanh.
-- Dựa trên **UUID, Major, Minor** và **cường độ sóng RSSI**, hệ thống xác thực khoảng cách thực tế giữa người điểm danh và thiết bị phát trước khi ghi nhận thành công.
-
----
-
-## 2. Cơ chế điểm danh gần bằng BLE
-
-1. **Nhận diện thiết bị**: Phiên điểm danh quy định bộ định danh BLE Beacon duy nhất (`beaconUuid`, `major`, `minor`).
-2. **Kiểm tra độ gần (Proximity Check)**:
-   - Tín hiệu RSSI đo bằng dBm (thường từ `-30 dBm` rất gần đến `-95 dBm` rất xa).
-   - Ngưỡng mặc định `minRssiThreshold = -80 dBm` (tương đương bán kính ~3 đến 5 mét trong phòng họp).
-   - Nếu RSSI quét được `< minRssiThreshold`, hệ thống sẽ từ chối với lỗi: `Tín hiệu Bluetooth quá yếu. Bạn đang ở quá xa!`.
-3. **Ước tính khoảng cách (Log-distance Path Loss)**:
-   $$\text{Distance} = 10^{\frac{\text{TxPower} - \text{RSSI}}{10 \times n}}$$
-   *(với $n = 2.0$ trong phòng học, $\text{TxPower} \approx -59\text{ dBm}$)*.
-4. **Chống điểm danh lặp lại (Anti-Duplicate)**: Mỗi sinh viên chỉ được điểm danh 1 lần duy nhất trong 1 phiên (ràng buộc `@@unique([sessionId, studentId])`).
+```text
+ble-check-in/
+├── backend/       # NestJS + Prisma ORM + Neon PostgreSQL + Swagger UI (deploy trên Render)
+├── mobile/        # Expo (React Native) Mobile App — BLE Advertising/Scanning, QR, Offline Queue, APK build
+├── landing/       # Landing page tĩnh (GitHub Pages)
+├── render.yaml    # Cấu hình Render Web Service (rootDir: backend)
+└── README.md
+```
 
 ---
 
-## 3. Chi tiết 2 Bộ API Collections
+## 🔗 Kiến trúc tích hợp Hybrid (Mobile + Backend API + Firebase)
 
-### 🟢 Collection 1: Quản lý Phiên điểm danh & Cấu hình BLE (`/api/v1/sessions`)
-| Phương thức | Endpoint | Mô tả |
-| :--- | :--- | :--- |
-| **POST** | `/api/v1/sessions` | Tạo phiên điểm danh mới (cài đặt UUID, Major, Minor, RSSI threshold, thời gian) |
-| **POST** | `/api/v1/sessions/seed-demo` | 🎯 **Nạp dữ liệu mẫu nhanh**: Tạo sẵn 2 phiên họp (kèm phiên ACTIVE) và 3 sinh viên điểm danh mẫu để test ngay trên Swagger |
-| **GET** | `/api/v1/sessions` | Lấy danh sách tất cả các phiên điểm danh (hỗ trợ lọc theo `clubCode`, `status`) |
-| **GET** | `/api/v1/sessions/:id` | Xem chi tiết thông số cấu hình BLE của một phiên cụ thể |
-| **PATCH** | `/api/v1/sessions/:id/status` | Đóng hoặc mở lại phiên điểm danh (`ACTIVE`, `CLOSED`, `CANCELLED`) |
-| **GET** | `/api/v1/sessions/:id/attendees` | Lấy danh sách toàn bộ sinh viên đã điểm danh trong phiên |
-| **DELETE** | `/api/v1/sessions/:id` | Xóa phiên điểm danh và dữ liệu liên quan |
-
-### 🔵 Collection 2: Thực hiện Điểm danh & Lịch sử (`/api/v1/check-in`)
-| Phương thức | Endpoint | Mô tả |
-| :--- | :--- | :--- |
-| **POST** | `/api/v1/check-in` | Gửi dữ liệu quét BLE (UUID, RSSI, TxPower, Student ID) để xác thực độ gần & điểm danh |
-| **GET** | `/api/v1/check-in/student/:studentId` | Tra cứu toàn bộ lịch sử điểm danh của một sinh viên theo mã SV |
-| **GET** | `/api/v1/check-in/record/:id` | Tra cứu chi tiết một biên bản điểm danh bằng Record ID |
-| **DELETE** | `/api/v1/check-in/record/:id` | Hủy bản ghi điểm danh (dành cho Admin/Host) |
+- **Firebase Auth & Firestore (`mobile/`):** Đăng ký/đăng nhập, quản lý CLB (`joinCode`), cập nhật danh sách điểm danh realtime, hàng đợi offline, xuất CSV.
+- **NestJS + Neon PostgreSQL (`backend/`):**
+  - Khi chủ nhiệm **mở phiên** trên Mobile (có thể chọn ngưỡng RSSI `-70 / -80 / -90 dBm`), app đồng bộ tạo phiên lên `POST /api/v1/sessions` và lưu `backendSessionId`.
+  - Khi thành viên **điểm danh bằng BLE**, app đo `event.rssi` thực tế từ sóng Bluetooth và gọi `POST /api/v1/check-in` để server xác thực độ gần (RSSI $\ge$ ngưỡng) và ước lượng khoảng cách (m). Nếu ở quá xa (`TOO_FAR`), app hiển thị cảnh báo yêu cầu đứng gần hơn.
+  - Khi **đóng phiên**, app đồng bộ gọi `PATCH /api/v1/sessions/:id/status` (`CLOSED`).
+  - Trong tab **Cá nhân → Máy chủ Backend (Render / Neon)**, bạn có thể đổi URL Backend và bấm **Kiểm tra** ngay trên APK mà không cần build lại.
 
 ---
 
-## 4. Hướng dẫn Cấu hình Neon PostgreSQL
+## 📦 1. Hướng dẫn Build file APK Android (`mobile/`)
 
-1. Truy cập [Neon Console](https://console.neon.tech) và đăng nhập bằng tài khoản Google/GitHub.
-2. Tạo một Project mới (ví dụ đặt tên: `ble-check-in-db`).
-3. Chọn Region gần nhất (ví dụ: `Singapore / AWS ap-southeast-1`).
-4. Tại mục **Connection Details**, chọn connection type **Prisma** hoặc **PostgreSQL**.
-5. Sao chép chuỗi kết nối dạng:
-   ```text
-   postgresql://neondb_owner:npg_xxxxxx@ep-cool-fog-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
-   ```
-6. Dán chuỗi kết nối này vào file `.env` ở local và mục Environment Variables trên Render.
+> App sử dụng module native Bluetooth (`react-native-ble-lite`) và Camera (`expo-camera`), nên build bằng **EAS Build** (chạy trên cloud của Expo, miễn phí, không cần cài Android SDK cục bộ).
 
----
-
-## 5. Hướng dẫn Deploy lên Render
-
-1. Đẩy code lên GitHub repository:
-   ```bash
-   git add .
-   git commit -m "fix(deploy): fix nest cli on render and add seed demo data"
-   git push origin main
-   ```
-2. Đăng nhập vào [Render Dashboard](https://dashboard.render.com).
-3. Nhấp chọn **New +** $\rightarrow$ **Web Service**.
-4. Kết nối với GitHub repository `L02-ProDuck/ble-check-in`.
-5. Điền các thông số:
-   - **Name:** `ble-check-in-api`
-   - **Region:** `Singapore` (hoặc cùng region với Neon)
-   - **Runtime:** `Node`
-   - **Build Command:**
-     ```bash
-     npm install --include=dev && npx prisma generate && npm run build
-     ```
-   - **Start Command:**
-     ```bash
-     npx prisma db push && npx prisma db seed && npm run start:prod
-     ```
-6. Tại phần **Environment Variables**, bấm **Add Environment Variable**:
-   - `DATABASE_URL`: *(Dán chuỗi kết nối Neon PostgreSQL vừa lấy ở Bước 4)*
-   - `NODE_ENV`: `production`
-7. Bấm **Create Web Service**. Render sẽ tự động build và deploy sau 2-3 phút!
-
----
-
-## 6. Chạy Local Development & Seed Dữ liệu
-
+### Bước 1: Chuẩn bị môi trường
 ```bash
-# 1. Cài đặt thư viện
+cd mobile
 npm install
+```
 
-# 2. Tạo file cấu hình môi trường
+### Bước 2: Cấu hình địa chỉ Backend Render
+Tạo file `mobile/.env` (dựa trên `mobile/.env.example`):
+```env
+EXPO_PUBLIC_API_URL=https://<ten-app-render-cua-ban>.onrender.com
+```
+*(Nếu bỏ qua bước này, bạn vẫn có thể nhập URL Backend trực tiếp bên trong app tại tab **Cá nhân → Máy chủ Backend**).*
+
+### Bước 3: Đăng nhập Expo & Build file `.apk`
+```bash
+npx eas login
+npx eas init
+npx eas build --profile preview --platform android
+```
+- Chọn **Yes** nếu EAS hỏi tạo Android Keystore mới.
+- Chờ khoảng 5–15 phút để cloud build xong $\rightarrow$ EAS sẽ trả về **link tải file `.apk`** (và mã QR để quét tải trực tiếp lên điện thoại Android).
+- Xem hướng dẫn chi tiết thêm (Firebase rules, máy ảo, BLE 2 máy) tại [mobile/HUONG_DAN_CHAY.md](./mobile/HUONG_DAN_CHAY.md).
+
+---
+
+## ☁️ 2. Hướng dẫn Deploy Backend lên Render (`backend/`)
+
+Vì dự án dùng cấu trúc Monorepo, trên **Render Dashboard → Settings**:
+- **Root Directory:** `backend`
+- **Build Command:** `npm install --include=dev && npx prisma generate && npm run build`
+- **Start Command:** `npx prisma db push && npx prisma db seed && npm run start:prod`
+- **Environment Variables:**
+  - `DATABASE_URL`: Chuỗi kết nối Neon PostgreSQL (`?sslmode=require`)
+  - `NODE_ENV`: `production`
+
+Sau khi deploy thành công, mở Swagger UI tại:
+```text
+https://<ten-app-render-cua-ban>.onrender.com/docs
+```
+
+### Chạy Backend ở Local
+```bash
+cd backend
+npm install
 cp .env.example .env
-# Chỉnh sửa biến DATABASE_URL trong .env với Neon DB của bạn
-
-# 3. Đồng bộ schema vào Neon DB
 npx prisma db push
-
-# 4. Nạp dữ liệu mẫu (Seeding)
 npm run db:seed
-
-# 5. Chạy server ở chế độ dev
 npm run start:dev
 ```
 
-Server chạy tại: `http://localhost:3000`  
-Tài liệu Swagger: `http://localhost:3000/docs`
-
 ---
 
-## 7. Nộp bài & Kiểm thử Swagger
+## 👥 Nhóm thực hiện (`L02-ProDuck` — CO3043)
 
-Sau khi Render deploy thành công, URL Swagger nộp cho giáo viên sẽ có dạng:
-```
-https://<ten-app-cua-ban>.onrender.com/docs
-```
-
-👉 **Xem kịch bản kiểm thử chi tiết từng bước tại:** [SWAGGER_TESTING_FLOW.md](./SWAGGER_TESTING_FLOW.md)  
-*(Kịch bản 1 luồng chuẩn 7 bước từ tạo phiên, điểm danh BLE gần, bắt gian lận ở xa, chống điểm danh trùng, xem danh sách và đóng phiên).*
-3. Thử nghiệm `POST /api/v1/check-in` để giả lập điện thoại quét sóng BLE với RSSI `-65 dBm` (thành công) hoặc `-95 dBm` (bị từ chối do quá xa).
+- **GVHD:** Hoàng Lê Hải Thanh
+- **Thành viên:**
+  - Trần Anh Hào (`2310856`)
+  - Tào Nguyễn Tâm Phúc (`2312716`)
+  - Nguyễn Miên Phú (`2312658`)
+  - Hà Trọng Sơn (`2312958`)
+  - Trịnh Đức Sơn (`2353056`)

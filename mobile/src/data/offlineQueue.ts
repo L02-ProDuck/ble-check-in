@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { doc, serverTimestamp, setDoc } from '@firebase/firestore';
 import { db } from '../firebase/config';
+import { submitBackendCheckIn } from '../api/backendApi';
 import { CheckInMethod } from '../types/models';
 
 const STORAGE_KEY = 'pendingCheckins.v1';
@@ -17,6 +18,12 @@ export type PendingCheckIn = {
   studentId?: string | null;
   method: CheckInMethod;
   checkedInAt: number;
+  backendSessionId?: string | null;
+  beaconUuid?: string | null;
+  rssi?: number | null;
+  distanceMeters?: number | null;
+  deviceId?: string | null;
+  syncedBackend?: boolean;
 };
 
 async function readQueue(): Promise<PendingCheckIn[]> {
@@ -46,14 +53,45 @@ export async function flushPendingCheckIns(): Promise<void> {
   const stillPending: PendingCheckIn[] = [];
   for (const entry of queue) {
     try {
+      let distanceMeters = entry.distanceMeters ?? null;
+      let syncedBackend = entry.syncedBackend ?? false;
+
+      if (entry.backendSessionId && !syncedBackend) {
+        try {
+          const result = await submitBackendCheckIn({
+            backendSessionId: entry.backendSessionId,
+            studentId: entry.studentId || entry.uid,
+            studentName: entry.displayName,
+            method: entry.method,
+            deviceId: entry.deviceId,
+            beaconUuid: entry.beaconUuid,
+            rssi: entry.rssi,
+          });
+          if (result.ok) {
+            syncedBackend = true;
+            if (result.distanceMeters !== null) {
+              distanceMeters = result.distanceMeters;
+            }
+          }
+        } catch {
+          // If backend rejects a stale offline entry (e.g. session closed before sync),
+          // still let Firestore record the check-in so offline check-in isn't lost.
+          syncedBackend = true;
+        }
+      }
+
+      const firestorePayload: Record<string, unknown> = {
+        displayName: entry.displayName,
+        studentId: entry.studentId ?? null,
+        method: entry.method,
+        checkedInAt: serverTimestamp(),
+      };
+      if (typeof entry.rssi === 'number') firestorePayload.rssi = Math.round(entry.rssi);
+      if (typeof distanceMeters === 'number') firestorePayload.distanceMeters = distanceMeters;
+
       await setDoc(
         doc(db, 'clubs', entry.clubId, 'sessions', entry.sessionId, 'checkins', entry.uid),
-        {
-          displayName: entry.displayName,
-          studentId: entry.studentId ?? null,
-          method: entry.method,
-          checkedInAt: serverTimestamp(),
-        }
+        firestorePayload
       );
       await setDoc(doc(db, 'users', entry.uid, 'checkinHistory', `${entry.clubId}_${entry.sessionId}`), {
         clubId: entry.clubId,
