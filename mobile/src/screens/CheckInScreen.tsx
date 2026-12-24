@@ -13,6 +13,7 @@ import {
   BackendSessionError,
   submitBackendCheckIn,
 } from '../api/backendApi';
+import { captureError, trackEvent } from '../monitoring/telemetry';
 import { CheckInRecord, CheckInSession } from '../types/models';
 import { RootStackParamList } from '../navigation/types';
 import { Button, Card, Header, HeroState, Loading, Screen, StatusCard } from '../components/ui';
@@ -123,11 +124,17 @@ export default function CheckInScreen({ route, navigation }: Props) {
             handledRef.current = false;
             setTooFarDetail({ rssi: err.rssi, threshold: err.minRssiThreshold });
             setPhase('too-far');
+            trackEvent('checkin_ble_too_far', {
+              rssi: err.rssi,
+              threshold: err.minRssiThreshold,
+              source: 'backend',
+            });
             return;
           }
           if (err instanceof BackendSessionError) {
             handledRef.current = false;
             setPhase(err.code === 'UUID_MISMATCH' ? 'nosignal' : 'expired');
+            trackEvent('checkin_session_rejected', { code: err.code });
             return;
           }
         }
@@ -136,6 +143,11 @@ export default function CheckInScreen({ route, navigation }: Props) {
         handledRef.current = false;
         setTooFarDetail({ rssi: Math.round(bleInfo.rssi), threshold });
         setPhase('too-far');
+        trackEvent('checkin_ble_too_far', {
+          rssi: Math.round(bleInfo.rssi),
+          threshold,
+          source: 'local',
+        });
         return;
       }
 
@@ -157,9 +169,15 @@ export default function CheckInScreen({ route, navigation }: Props) {
       });
       setCheckedIn(true);
       setPhase('idle');
-    } catch {
+      trackEvent(method === 'ble' ? 'checkin_ble_success' : 'checkin_qr_success', {
+        rssi: bleInfo ? Math.round(bleInfo.rssi) : null,
+        distanceMeters,
+        syncedBackend,
+      });
+    } catch (err) {
       handledRef.current = false;
       setPhase('failed');
+      captureError(err, { area: 'checkin', extra: { method } });
     }
   };
 
@@ -175,8 +193,11 @@ export default function CheckInScreen({ route, navigation }: Props) {
     if (!granted) {
       setDeniedWhat('bluetooth');
       setPhase('denied');
+      trackEvent('checkin_permission_denied', { permission: 'bluetooth' });
       return;
     }
+
+    trackEvent('checkin_ble_started', { clubId });
 
     const sessionUuid = sessionServiceUuid(session.bleCode);
     const subscription = BLE.addAdvertisementListener((event) => {
@@ -202,6 +223,7 @@ export default function CheckInScreen({ route, navigation }: Props) {
         subscription.remove();
         stopBleScan();
         setPhase('nosignal');
+        trackEvent('checkin_ble_nosignal', { timeoutMs: BLE_SCAN_TIMEOUT_MS });
       }, BLE_SCAN_TIMEOUT_MS);
     } catch {
       subscription.remove();

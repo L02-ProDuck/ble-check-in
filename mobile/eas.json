@@ -9,18 +9,30 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://ble-check-in-api.onrender.com",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://0f9d1591a0fb2b28e9603841aa14c350@o4512657313497088.ingest.us.sentry.io/4512657379950592"
       }
     },
     "preview": {
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://ble-check-in-api.onrender.com",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://0f9d1591a0fb2b28e9603841aa14c350@o4512657313497088.ingest.us.sentry.io/4512657379950592"
       }
     },
     "production": {
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://ble-check-in-api.onrender.com",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://0f9d1591a0fb2b28e9603841aa14c350@o4512657313497088.ingest.us.sentry.io/4512657379950592"
       }
     }
   }

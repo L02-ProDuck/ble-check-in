@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+import { trackApiCall } from '../monitoring/telemetry';
 
 const API_URL_STORAGE_KEY = 'backendApiUrl.v1';
 
@@ -121,6 +122,7 @@ export async function createBackendSession(params: {
       : 12 * 60 * 60 * 1000;
   const endTime = new Date(now.getTime() + durationMs);
 
+  const startedAt = Date.now();
   try {
     const res = await fetchWithTimeout(
       `${baseUrl}/api/v1/sessions`,
@@ -141,6 +143,13 @@ export async function createBackendSession(params: {
       12_000
     );
 
+    trackApiCall({
+      endpoint: '/api/v1/sessions',
+      method: 'POST',
+      status: res.status,
+      durationMs: Date.now() - startedAt,
+      ok: res.ok,
+    });
     if (!res.ok) return null;
     const data = (await res.json()) as { id?: string; minRssiThreshold?: number };
     if (!data.id) return null;
@@ -148,7 +157,14 @@ export async function createBackendSession(params: {
       id: data.id,
       minRssiThreshold: data.minRssiThreshold ?? params.minRssiThreshold ?? -80,
     };
-  } catch {
+  } catch (err) {
+    trackApiCall({
+      endpoint: '/api/v1/sessions',
+      method: 'POST',
+      status: (err as Error)?.name === 'AbortError' ? 'timeout' : 'network_error',
+      durationMs: Date.now() - startedAt,
+      ok: false,
+    });
     return null;
   }
 }
@@ -210,6 +226,7 @@ export async function submitBackendCheckIn(params: {
     };
   }
 
+  const startedAt = Date.now();
   let res: Response;
   try {
     res = await fetchWithTimeout(
@@ -220,9 +237,24 @@ export async function submitBackendCheckIn(params: {
       },
       12_000
     );
-  } catch {
+  } catch (err) {
+    trackApiCall({
+      endpoint: '/api/v1/check-in',
+      method: 'POST',
+      status: (err as Error)?.name === 'AbortError' ? 'timeout' : 'network_error',
+      durationMs: Date.now() - startedAt,
+      ok: false,
+    });
     return { ok: false, offline: true };
   }
+
+  trackApiCall({
+    endpoint: '/api/v1/check-in',
+    method: 'POST',
+    status: res.status,
+    durationMs: Date.now() - startedAt,
+    ok: res.ok || res.status === 409,
+  });
 
   if (res.status === 409) {
     return {

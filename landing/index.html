@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BLE Check-in — Một lần chạm. Một lần có mặt.</title>
-  <meta name="description" content="BLE Check-in: ứng dụng điểm danh bằng Bluetooth cho các câu lạc bộ sinh viên. QR khi cần, danh sách rõ ràng cho mỗi buổi sinh hoạt.">
+  <meta name="description" content="BLE Check-in: ứng dụng điểm danh gần bằng Bluetooth cho các câu lạc bộ sinh viên. Xác thực độ gần RSSI, QR dự phòng, báo cáo CSV.">
   <meta property="og:title" content="BLE Check-in — Một lần chạm. Một lần có mặt.">
-  <meta property="og:description" content="Điểm danh bằng Bluetooth cho CLB sinh viên. QR dự phòng, báo cáo CSV.">
+  <meta property="og:description" content="Điểm danh gần bằng Bluetooth cho CLB sinh viên. Xác thực RSSI, QR dự phòng, báo cáo CSV. Tải ngay bản Android APK.">
   <meta property="og:image" content="assets/phone-home.png">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -23,10 +23,11 @@
           <li><a href="#solution">Giải pháp</a></li>
           <li><a href="#features">Tính năng</a></li>
           <li><a href="#screens">Giao diện</a></li>
-          <li><a href="#status">Tiến độ</a></li>
+          <li><a href="#download">Tải APK</a></li>
+          <li><a href="#feedback">Góp ý</a></li>
         </ul>
       </nav>
-      <a class="btn btn-primary" data-link="figma" href="#links">Xem prototype</a>
+      <a class="btn btn-primary" href="#download">Tải Android APK</a>
     </div>
   </header>
 
@@ -37,12 +38,12 @@
         <div>
           <div class="eyebrow">BLE Check-in · Điểm danh gần</div>
           <h1>Một lần chạm.<br>Một lần có mặt.</h1>
-          <p class="lead">Xác nhận hiện diện bằng Bluetooth, QR khi cần. Danh sách điểm danh rõ ràng cho mỗi buổi sinh hoạt của câu lạc bộ.</p>
+          <p class="lead">Xác nhận hiện diện tại phòng bằng Bluetooth (RSSI), QR dự phòng khi cần. Danh sách điểm danh trực tiếp và báo cáo CSV rõ ràng cho mỗi buổi sinh hoạt CLB.</p>
           <div class="cta">
-            <a class="btn btn-primary" data-link="behance" href="#links">Đọc case study</a>
-            <a class="btn btn-secondary" data-link="figma" href="#links">Thử prototype</a>
+            <a class="btn btn-primary" data-link="apk" href="#download">Tải Android APK (v1.0.0)</a>
+            <a class="btn btn-secondary" data-link="behance" href="#links">Đọc case study</a>
           </div>
-          <div class="status-pill">Đang phát triển · Prototype</div>
+          <div class="status-pill release">Phiên bản v1.0.0 · Sẵn sàng cho Android 13+</div>
         </div>
         <div class="phones" aria-label="Ba màn hình của ứng dụng">
           <img class="phone" src="assets/phone-home.png" alt="Màn hình trang chủ: buổi sinh hoạt hôm nay và nút Điểm danh ngay" width="370" height="804">
@@ -57,7 +58,7 @@
       <div class="wrap">
         <div class="eyebrow">Vấn đề</div>
         <h2>Điểm danh ở CLB vẫn đang mất thời gian</h2>
-        <p class="section-lead">Gọi tên, chuyền giấy hay dán link form đều làm gián đoạn buổi sinh hoạt, và ban tổ chức phải tự tổng hợp danh sách sau đó.</p>
+        <p class="section-lead">Gọi tên, chuyền giấy hay dán link form đều làm gián đoạn buổi sinh hoạt, dễ bị điểm danh hộ từ xa và ban tổ chức phải tự tổng hợp danh sách sau đó.</p>
         <div class="grid g3">
           <div class="card tone-error"><h3>Chậm và gián đoạn</h3><p>Điểm danh thủ công chiếm đầu buổi, nhất là khi CLB đông người.</p></div>
           <div class="card tone-error"><h3>Khó kiểm chứng</h3><p>Danh sách giấy hay form từ xa không cho biết ai thực sự có mặt tại phòng.</p></div>
@@ -67,7 +68,7 @@
         <h2 style="margin-top:56px">Dành cho ai</h2>
         <div class="grid g2" style="margin-top:20px">
           <div class="card tone-info"><h3>Sinh viên tham gia CLB</h3><p>Muốn điểm danh nhanh, không phải xếp hàng hay nhập tay, và xem lại các buổi mình đã tham dự.</p></div>
-          <div class="card tone-info"><h3>Ban tổ chức / chủ nhiệm CLB</h3><p>Cần mở phiên nhanh, theo dõi trực tiếp ai đã có mặt và xuất danh sách khi kết thúc.</p></div>
+          <div class="card tone-info"><h3>Ban tổ chức / chủ nhiệm CLB</h3><p>Cần mở phiên nhanh, chọn phạm vi tín hiệu BLE, theo dõi trực tiếp ai đã có mặt và xuất báo cáo CSV khi kết thúc.</p></div>
         </div>
       </div>
     </section>
@@ -77,16 +78,16 @@
       <div class="wrap">
         <div class="uvp">
           <div class="eyebrow" style="color:#bae6fd">Giá trị cốt lõi</div>
-          <h2>Bluetooth trước, QR khi cần</h2>
-          <p>Người tổ chức mở phiên, điện thoại phát tín hiệu Bluetooth trong phòng. Sinh viên ở gần được nhận diện mà không cần thao tác phức tạp. Nếu Bluetooth không dùng được, mã QR là phương án dự phòng.</p>
+          <h2>Bluetooth xác thực độ gần, QR khi cần</h2>
+          <p>Người tổ chức mở phiên, điện thoại phát tín hiệu Bluetooth trong phòng. Thành viên ở gần được nhận diện và xác thực cường độ sóng RSSI qua máy chủ để chống điểm danh từ xa. Nếu Bluetooth không dùng được, mã QR là phương án dự phòng.</p>
         </div>
 
         <h2 style="margin-top:64px">Cách hoạt động</h2>
         <ol class="steps" style="margin-top:24px">
-          <li><h3>Tạo hoặc tham gia CLB</h3><p>Chủ nhiệm tạo CLB và chia sẻ mã tham gia.</p></li>
-          <li><h3>Mở phiên</h3><p>Điện thoại bắt đầu phát tín hiệu và hiện mã QR dự phòng.</p></li>
-          <li><h3>Điểm danh</h3><p>Sinh viên đứng gần để tự nhận diện, hoặc quét mã QR.</p></li>
-          <li><h3>Đóng phiên và xuất CSV</h3><p>Xem danh sách theo thời gian thực, đóng phiên và xuất báo cáo.</p></li>
+          <li><h3>Tạo hoặc tham gia CLB</h3><p>Chủ nhiệm tạo CLB và chia sẻ mã tham gia 6 ký tự.</p></li>
+          <li><h3>Mở phiên BLE</h3><p>Chọn phòng, thời lượng và ngưỡng RSSI; máy phát Bluetooth và hiện mã QR dự phòng.</p></li>
+          <li><h3>Điểm danh gần</h3><p>Sinh viên đứng trong phạm vi phòng để tự nhận diện BLE, hoặc quét mã QR.</p></li>
+          <li><h3>Đóng phiên &amp; xuất CSV</h3><p>Theo dõi danh sách theo thời gian thực, đóng phiên và xuất báo cáo UTF-8 cho Excel.</p></li>
         </ol>
       </div>
     </section>
@@ -96,11 +97,11 @@
       <div class="wrap">
         <div class="eyebrow">Tính năng chính</div>
         <h2>Đủ cho một buổi sinh hoạt, không thừa</h2>
-        <p class="section-lead">Phạm vi MVP tập trung vào vòng lặp tạo CLB, mở phiên, điểm danh, xem lịch sử và xuất báo cáo.</p>
+        <p class="section-lead">Phạm vi MVP hoàn chỉnh cho vòng lặp tạo CLB, mở phiên, điểm danh BLE có xác thực khoảng cách, xem lịch sử và xuất báo cáo.</p>
         <div class="grid g3">
           <div class="card">
             <div class="icon"><svg viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg></div>
-            <h3>Điểm danh bằng Bluetooth</h3><p>Nhận diện thiết bị ở gần người tổ chức, tự động ghi nhận.</p>
+            <h3>Điểm danh BLE + Xác thực RSSI</h3><p>Nhận diện thiết bị ở gần, đo RSSI và xác thực ngưỡng khoảng cách qua Backend API.</p>
           </div>
           <div class="card">
             <div class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M20 20h.01M17 20v-3"/></svg></div>
@@ -108,27 +109,27 @@
           </div>
           <div class="card">
             <div class="icon"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-            <h3>Theo dõi trực tiếp &amp; ghi nhận thủ công</h3><p>Người tổ chức xem danh sách cập nhật theo thời gian thực và thêm thủ công (có gắn nhãn) khi thiết bị sinh viên gặp sự cố.</p>
+            <h3>Theo dõi trực tiếp &amp; thủ công</h3><p>Chủ nhiệm xem danh sách cập nhật theo thời gian thực và ghi nhận thủ công khi máy sinh viên gặp sự cố.</p>
           </div>
           <div class="card">
             <div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
-            <h3>Lịch sử điểm danh</h3><p>Sinh viên xem lại các buổi đã tham dự, kèm phương thức điểm danh.</p>
+            <h3>Lịch sử điểm danh</h3><p>Sinh viên xem lại các buổi đã tham dự theo ngày kèm phương thức điểm danh.</p>
           </div>
           <div class="card">
             <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M5 12.86a10 10 0 0 1 5.17-2.69M2 8.82a15 15 0 0 1 4.17-2.65M22 8.82a15 15 0 0 0-11.29-3.76M2 2l20 20"/></svg></div>
-            <h3>Hoạt động khi mất mạng</h3><p>Điểm danh được lưu trên máy và tự đồng bộ khi có mạng lại.</p>
+            <h3>Hoạt động khi mất mạng</h3><p>Điểm danh được lưu hàng đợi trên máy và tự đồng bộ cả Firestore lẫn Backend khi có mạng lại.</p>
           </div>
           <div class="card">
             <div class="icon"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></div>
-            <h3>Xuất báo cáo CSV</h3><p>Danh sách theo phiên và thành viên, sẵn sàng chia sẻ hoặc mở bằng bảng tính.</p>
+            <h3>Xuất báo cáo CSV</h3><p>Xuất danh sách theo phiên hoặc cả CLB, hỗ trợ UTF-8 tiếng Việt cho Excel và chia sẻ nhanh.</p>
           </div>
         </div>
 
         <h2 style="margin-top:56px">Lợi ích</h2>
         <div class="grid g3" style="margin-top:20px">
           <div class="card tone-success"><h3>Ít thao tác hơn</h3><p>Sinh viên không cần nhập lại họ tên hay MSSV mỗi buổi như khi điền Google Form.</p></div>
-          <div class="card tone-success"><h3>Rõ ràng hơn</h3><p>Mỗi trạng thái đều có nhãn chữ, không chỉ dựa vào màu sắc.</p></div>
-          <div class="card tone-success"><h3>Gọn hơn</h3><p>Một nơi duy nhất cho danh sách, lịch sử và báo cáo của CLB.</p></div>
+          <div class="card tone-success"><h3>Chống gian lận từ xa</h3><p>Kiểm tra ngưỡng sóng RSSI tại máy chủ ngăn trường hợp gửi link điểm danh hộ từ ngoài phòng.</p></div>
+          <div class="card tone-success"><h3>Gọn hơn</h3><p>Một nơi duy nhất cho danh sách trực tiếp, lịch sử tham gia và báo cáo CSV của CLB.</p></div>
         </div>
       </div>
     </section>
@@ -136,13 +137,13 @@
     <!-- Screens -->
     <section id="screens">
       <div class="wrap">
-        <div class="eyebrow">Giao diện</div>
-        <h2>Thiết kế nhất quán, trạng thái luôn có nhãn</h2>
-        <p class="section-lead">Navy cho hành động, cyan cho kết nối. Mỗi trạng thái (đang tìm, không thấy tín hiệu, thiếu quyền, thành công) đều có thông điệp riêng.</p>
+        <div class="eyebrow">Giao diện thực tế</div>
+        <h2>Thiết kế nhất quán, hỗ trợ sáng / tối</h2>
+        <p class="section-lead">Navy cho hành động chính, cyan cho trạng thái kết nối. Mọi trạng thái (đang quét, ở quá xa, không thấy tín hiệu, thiếu quyền, thành công) đều có hướng dẫn rõ ràng.</p>
         <div class="shots">
-          <figure><img src="assets/phone-home.png" alt="Trang chủ" width="370" height="804" loading="lazy"><figcaption>Trang chủ</figcaption></figure>
-          <figure><img src="assets/phone-live.png" alt="Điểm danh trực tiếp" width="370" height="804" loading="lazy"><figcaption>Điểm danh trực tiếp</figcaption></figure>
-          <figure><img src="assets/phone-success.png" alt="Điểm danh thành công" width="370" height="804" loading="lazy"><figcaption>Điểm danh thành công</figcaption></figure>
+          <figure><img src="assets/phone-home.png" alt="Trang chủ" width="370" height="804" loading="lazy"><figcaption>Trang chủ &amp; CLB của bạn</figcaption></figure>
+          <figure><img src="assets/phone-live.png" alt="Điểm danh trực tiếp" width="370" height="804" loading="lazy"><figcaption>Chủ nhiệm theo dõi trực tiếp</figcaption></figure>
+          <figure><img src="assets/phone-success.png" alt="Điểm danh thành công" width="370" height="804" loading="lazy"><figcaption>Biên nhận điểm danh BLE</figcaption></figure>
         </div>
         <div class="swatches" aria-label="Bảng màu design system">
           <span class="sw"><i style="background:#1E3A8A"></i>Primary #1E3A8A</span>
@@ -155,30 +156,67 @@
       </div>
     </section>
 
-    <!-- Status + links -->
-    <section id="status" class="alt">
+    <!-- Download & Installation Guide -->
+    <section id="download" class="alt">
+      <div class="wrap">
+        <div class="eyebrow">Tải xuống &amp; Cài đặt</div>
+        <h2>Cài đặt BLE Check-in trên Android</h2>
+        <p class="section-lead">Tương thích với <strong>Android 13 (API 33) trở lên</strong>. Hoạt động độc lập không cần môi trường lập trình.</p>
+        <div class="cta" style="margin-bottom:32px">
+          <a class="btn btn-primary" data-link="apk" href="#download">Tải file APK (v1.0.0)</a>
+          <a class="btn btn-secondary" data-link="swagger" href="#download">Mở Swagger API Docs</a>
+          <a class="btn btn-secondary" data-link="repo" href="#download">Mã nguồn GitHub</a>
+        </div>
+
+        <ol class="steps">
+          <li>
+            <h3>Tải file APK</h3>
+            <p>Nhấn nút <strong>Tải file APK</strong> từ GitHub Release về điện thoại Android của bạn.</p>
+          </li>
+          <li>
+            <h3>Cho phép cài đặt</h3>
+            <p>Mở file <code>.apk</code> vừa tải. Nếu Android hỏi, bật <em>Cho phép cài ứng dụng từ nguồn này</em>.</p>
+          </li>
+          <li>
+            <h3>Đăng ký &amp; cấp quyền</h3>
+            <p>Tạo tài khoản mới bằng email (kèm MSSV) và cấp quyền <strong>Bluetooth</strong> / <strong>Camera</strong> khi được hỏi.</p>
+          </li>
+          <li>
+            <h3>Bắt đầu điểm danh</h3>
+            <p>Tạo CLB mới (vai trò chủ nhiệm) hoặc nhập mã 6 ký tự để tham gia CLB và trải nghiệm điểm danh gần.</p>
+          </li>
+        </ol>
+        <p class="note" style="margin-top:20px">Lưu ý: Để thử nghiệm quét Bluetooth thật, cần 2 điện thoại Android thật đã bật Bluetooth (1 máy mở phiên, 1 máy điểm danh). Nếu chỉ có 1 máy, bạn vẫn có thể tạo CLB, mở phiên, tạo QR và điểm danh thủ công.</p>
+      </div>
+    </section>
+
+    <!-- Feedback & Links -->
+    <section id="feedback">
       <div class="wrap">
         <div class="grid g2">
           <div>
-            <div class="eyebrow">Tình trạng phát triển</div>
-            <h2>Prototype đang được hoàn thiện</h2>
-            <ul class="status-list">
-              <li><span class="tag done">Xong</span> Thiết kế UI và design system</li>
-              <li><span class="tag done">Xong</span> Ứng dụng mobile: đăng nhập, CLB, phiên, điểm danh, lịch sử, xuất CSV</li>
-              <li><span class="tag todo">Đang làm</span> Kiểm thử trên thiết bị thật (Android ↔ Android)</li>
-              <li><span class="tag done">Xong</span> Usability testing với 3 người dùng ngoài nhóm và cải tiến giao diện</li>
-              <li><span class="tag todo">Sau này</span> Thông báo nhắc lịch, phân quyền chặt hơn</li>
-            </ul>
-            <p class="note">Giới hạn đã biết: Bluetooth xác nhận thiết bị có mặt tại phòng, không xác nhận người dùng.</p>
+            <div class="eyebrow">Phản hồi &amp; Đánh giá</div>
+            <h2>Gửi góp ý trải nghiệm</h2>
+            <p class="section-lead" style="margin-bottom:20px">Mọi báo lỗi, khó khăn khi thao tác hoặc đề xuất cải tiến đều giúp nhóm hoàn thiện ứng dụng tốt hơn.</p>
+            <div class="links">
+              <a class="btn btn-primary" data-link="feedback" href="#feedback">Gửi khảo sát / góp ý</a>
+              <a class="btn btn-secondary" data-link="issues" href="#feedback">Báo lỗi trên GitHub Issues</a>
+            </div>
+            <p class="note">Không thu thập dữ liệu nhạy cảm cá nhân ngoài phạm vi đánh giá trải nghiệm người dùng.</p>
           </div>
           <div id="links">
-            <div class="eyebrow">Liên kết</div>
-            <h2>Xem thêm</h2>
+            <div class="eyebrow">Tình trạng &amp; Tài liệu</div>
+            <h2>Phiên bản v1.0.0</h2>
+            <ul class="status-list" style="margin-bottom:20px">
+              <li><span class="tag done">Xong</span> Ứng dụng Android (BLE + QR + Offline Queue + CSV)</li>
+              <li><span class="tag done">Xong</span> Backend NestJS + Neon PostgreSQL (Render + Swagger)</li>
+              <li><span class="tag done">Xong</span> Giám sát lỗi &amp; hiệu năng bằng Sentry + CI/CD Tests</li>
+              <li><span class="tag todo">Tiếp theo</span> Thông báo đẩy nhắc lịch sinh hoạt &amp; bản iOS TestFlight</li>
+            </ul>
             <div class="links">
-              <a class="btn btn-primary" data-link="behance" href="#links">Case study trên Behance</a>
+              <a class="btn btn-secondary" data-link="behance" href="#links">Case study Behance</a>
               <a class="btn btn-secondary" data-link="figma" href="#links">Prototype Figma</a>
             </div>
-            <p class="note" id="links-note" hidden>Liên kết sẽ được cập nhật khi case study và prototype được công khai.</p>
           </div>
         </div>
       </div>
@@ -193,13 +231,17 @@
   </footer>
 
   <script>
-    // Public URLs for the published Behance case study and Figma interactive prototype.
+    // Cập nhật các URL thực tế của bản phát hành tại đây (APK, Swagger, Feedback Form).
     var LINKS = {
+      apk: 'https://github.com/L02-ProDuck/ble-check-in/releases/latest',
+      swagger: 'https://ble-check-in-api.onrender.com/docs',
+      repo: 'https://github.com/L02-ProDuck/ble-check-in',
+      issues: 'https://github.com/L02-ProDuck/ble-check-in/issues/new',
+      feedback: 'https://github.com/L02-ProDuck/ble-check-in/issues/new?title=%5BFeedback%5D%20G%C3%B3p%20%C3%BD%20tr%E1%BA%A3i%20nghi%E1%BB%87m%20BLE%20Check-in',
       behance: 'https://www.behance.net/gallery/258911103/BLE-Check-in-Mobile-Attendance-App-UIUX-Case-Study',
       figma: 'https://www.figma.com/proto/fHnErTBBjMs503SmiZFgF9/MOBILE-APP-UI?node-id=9638-5690&p=f&scaling=min-zoom&content-scaling=fixed&page-id=1480%3A0&starting-point-node-id=9638%3A5690&show-proto-sidebar=1'
     };
 
-    var missing = false;
     document.querySelectorAll('[data-link]').forEach(function (el) {
       var url = LINKS[el.getAttribute('data-link')];
       if (url) {
@@ -209,11 +251,9 @@
       } else {
         el.setAttribute('aria-disabled', 'true');
         el.removeAttribute('href');
-        el.title = 'Sắp có';
-        missing = true;
+        el.title = 'Sắp cập nhật';
       }
     });
-    if (missing) document.getElementById('links-note').hidden = false;
   </script>
 </body>
 </html>

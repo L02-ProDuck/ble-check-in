@@ -9,13 +9,16 @@ import { ThemeProvider, useTheme } from './src/theme/useTheme';
 import { DialogProvider } from './src/components/Dialog';
 import { ToastProvider } from './src/components/Toast';
 import { flushPendingCheckIns, startOfflineQueueSync } from './src/data/offlineQueue';
+import { initMonitoring, wrapRootApp } from './src/monitoring/telemetry';
+
+initMonitoring();
 
 function ThemedStatusBar() {
   const { isDark } = useTheme();
   return <StatusBar style={isDark ? 'light' : 'dark'} />;
 }
 
-export default function App() {
+function App() {
   useEffect(() => {
     void flushPendingCheckIns();
     return startOfflineQueueSync();
@@ -39,3 +42,5 @@ export default function App() {
     </GestureHandlerRootView>
   );
 }
+
+export default wrapRootApp(App);

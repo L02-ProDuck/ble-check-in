@@ -3,6 +3,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { doc, serverTimestamp, setDoc } from '@firebase/firestore';
 import { db } from '../firebase/config';
 import { submitBackendCheckIn } from '../api/backendApi';
+import { trackEvent } from '../monitoring/telemetry';
 import { CheckInMethod } from '../types/models';
 
 const STORAGE_KEY = 'pendingCheckins.v1';
@@ -43,6 +44,7 @@ export async function enqueueCheckIn(entry: PendingCheckIn): Promise<void> {
   const queue = await readQueue();
   if (queue.some((item) => item.id === entry.id)) return;
   await writeQueue([...queue, entry]);
+  trackEvent('offline_checkin_queued', { method: entry.method });
   void flushPendingCheckIns();
 }
 
@@ -106,6 +108,10 @@ export async function flushPendingCheckIns(): Promise<void> {
     }
   }
   await writeQueue(stillPending);
+  const flushedCount = queue.length - stillPending.length;
+  if (flushedCount > 0) {
+    trackEvent('offline_queue_flushed', { flushedCount, remaining: stillPending.length });
+  }
 }
 
 export function startOfflineQueueSync(): () => void {

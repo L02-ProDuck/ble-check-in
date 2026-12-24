@@ -38,6 +38,7 @@ import { useDialog } from '../components/Dialog';
 import Icon from '../components/Icon';
 import { formatElapsed, formatTime, methodLabel, methodTone } from '../ui/labels';
 import { haptics } from '../ui/haptics';
+import { captureError, trackEvent } from '../monitoring/telemetry';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'OpenSession'>;
 
@@ -140,13 +141,19 @@ export default function OpenSessionScreen({ route, navigation }: Props) {
     setOpenError(null);
     setOpening(true);
     try {
-      await openSession(clubId, user.uid, {
+      const opened = await openSession(clubId, user.uid, {
         title,
         room,
         durationMin: duration,
         minRssiThreshold: minRssi,
       });
+      trackEvent('session_opened', {
+        durationMin: duration ?? -1,
+        minRssiThreshold: minRssi,
+        backendSynced: Boolean(opened.backendSessionId),
+      });
     } catch (err) {
+      captureError(err, { area: 'open_session' });
       setOpenError(String((err as Error)?.message ?? err));
     } finally {
       setOpening(false);
@@ -166,6 +173,7 @@ export default function OpenSessionScreen({ route, navigation }: Props) {
     stopAdvertising();
     try {
       await closeSession(clubId, session.id, session.backendSessionId);
+      trackEvent('session_closed', { auto, attendeeCount: checkins.length });
       setConfirmClose(false);
       if (auto) {
         void dialog.alert({

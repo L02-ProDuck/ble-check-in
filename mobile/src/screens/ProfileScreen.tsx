@@ -17,6 +17,7 @@ import {
   getApiBaseUrl,
   setApiBaseUrl,
 } from '../api/backendApi';
+import { isMonitoringEnabled, trackEvent } from '../monitoring/telemetry';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Profile'>,
@@ -187,6 +188,25 @@ export default function ProfileScreen({ navigation }: Props) {
             onPress={() => navigation.navigate('BleLabTest')}
           />
         </View>
+      </Card>
+
+      <Card style={{ gap: spacing.sm }}>
+        <Text style={styles.toolTitle}>Giám sát lỗi &amp; hiệu năng (Sentry)</Text>
+        <Text style={styles.toolBody}>
+          {isMonitoringEnabled()
+            ? 'Trạng thái: Đang hoạt động — tự động ghi nhận lỗi, độ trễ API và sự kiện điểm danh ẩn danh.'
+            : 'Trạng thái: Chưa cấu hình EXPO_PUBLIC_SENTRY_DSN trong .env trước khi build.'}
+        </Text>
+        {isMonitoringEnabled() ? (
+          <Button
+            title="Gửi sự kiện kiểm tra Sentry"
+            variant="secondary"
+            onPress={() => {
+              trackEvent('sentry_manual_ping', { source: 'profile_screen' });
+              toast.show('Đã gửi sự kiện kiểm tra lên Sentry');
+            }}
+          />
+        ) : null}
       </Card>
 
       {__DEV__ ? <DevSimulateCheckIn /> : null}

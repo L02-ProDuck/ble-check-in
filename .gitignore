@@ -1,5 +1,8 @@
 # Dependencies & Build Outputs
 node_modules/
+coverage/
+backend/coverage/
+mobile/coverage/
 backend/dist/
 backend/node_modules/
 mobile/node_modules/

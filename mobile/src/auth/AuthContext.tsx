@@ -13,6 +13,7 @@ import { auth, db } from '../firebase/config';
 import { syncStudentIdToClubs } from '../data/clubs';
 import { syncServerClock } from '../data/serverClock';
 import { stopAdvertising } from '../ble/advertiser';
+import { setMonitoringUser } from '../monitoring/telemetry';
 
 type AuthContextValue = {
   user: User | null;
@@ -42,6 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     return onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
+      setMonitoringUser(firebaseUser?.uid ?? null);
       setInitializing(false);
     });
   }, []);

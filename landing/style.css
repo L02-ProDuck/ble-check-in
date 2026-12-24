@@ -63,6 +63,7 @@ h1 { font-size: clamp(36px, 6vw, 60px); line-height: 1.08; margin: 12px 0 20px; 
 .lead { font-size: 18px; color: var(--muted); max-width: 520px; margin: 0 0 28px; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; }
 .status-pill { display: inline-flex; align-items: center; gap: 8px; margin-top: 24px; background: var(--warning-light); color: var(--warning); padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.status-pill.release { background: var(--success-light); color: var(--success); }
 .status-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 
 .phones { display: flex; justify-content: center; align-items: flex-start; gap: 16px; }
