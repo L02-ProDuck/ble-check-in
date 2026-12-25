@@ -6,6 +6,11 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1E3A8A"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.produck.blecheckin"
@@ -13,7 +18,7 @@
     "android": {
       "package": "com.produck.blecheckin",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1E3A8A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -42,7 +47,7 @@
       "expo-font"
     ],
     "extra": {
-      "apiBaseUrl": "https://ble-check-in-api.onrender.com"
+      "apiBaseUrl": "https://ble-check-in.onrender.com"
     }
   }
 }
