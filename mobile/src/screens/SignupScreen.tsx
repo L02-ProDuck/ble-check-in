@@ -64,7 +64,10 @@ export default function SignupScreen({ navigation }: Props) {
         returnKeyType="next"
         onSubmitEditing={() => studentIdRef.current?.focus()}
         value={displayName}
-        onChangeText={setDisplayName}
+        onChangeText={(v) => {
+          setDisplayName(v);
+          if (error) setError(null);
+        }}
       />
       <TextField
         ref={studentIdRef}
@@ -75,7 +78,10 @@ export default function SignupScreen({ navigation }: Props) {
         returnKeyType="next"
         onSubmitEditing={() => emailRef.current?.focus()}
         value={studentId}
-        onChangeText={setStudentId}
+        onChangeText={(v) => {
+          setStudentId(v);
+          if (error) setError(null);
+        }}
       />
       <TextField
         ref={emailRef}
@@ -87,7 +93,10 @@ export default function SignupScreen({ navigation }: Props) {
         returnKeyType="next"
         onSubmitEditing={() => passwordRef.current?.focus()}
         value={email}
-        onChangeText={setEmail}
+        onChangeText={(v) => {
+          setEmail(v);
+          if (error) setError(null);
+        }}
       />
       <TextField
         ref={passwordRef}
@@ -96,7 +105,10 @@ export default function SignupScreen({ navigation }: Props) {
         secureTextEntry
         returnKeyType="go"
         value={password}
-        onChangeText={setPassword}
+        onChangeText={(v) => {
+          setPassword(v);
+          if (error) setError(null);
+        }}
         onSubmitEditing={onSubmit}
       />
       <Button title="Tạo tài khoản" onPress={onSubmit} loading={submitting} />

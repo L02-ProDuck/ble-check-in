@@ -6,7 +6,7 @@ import { subscribeMyHistory } from '../data/history';
 import { flushPendingCheckIns, getPendingCheckInCount } from '../data/offlineQueue';
 import { MyCheckInHistoryEntry } from '../types/models';
 import { Badge, Card, CountUp, EmptyState, ListSkeleton, PageTitle, Screen, StatusCard } from '../components/ui';
-import { radius, spacing, typography, Palette } from '../theme';
+import { fonts, radius, spacing, typography, Palette } from '../theme';
 import { useColors } from '../theme/useTheme';
 import { formatTime, methodLabel, methodTone } from '../ui/labels';
 
@@ -103,12 +103,12 @@ export default function HistoryScreen() {
         <View style={styles.summary} accessibilityRole="summary">
           <View style={styles.stat}>
             <CountUp value={entries.length} style={styles.statNumber} />
-            <Text style={styles.statLabel}>buổi đã tham dự</Text>
+            <Text style={styles.statLabel}>Tổng số buổi</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.stat}>
             <CountUp value={monthCount} style={styles.statNumber} />
-            <Text style={styles.statLabel}>buổi trong tháng này</Text>
+            <Text style={styles.statLabel}>Tháng này</Text>
           </View>
         </View>
       ) : null}
@@ -175,12 +175,12 @@ const createStyles = (colors: Palette) =>
     paddingVertical: spacing.lg,
   },
   stat: { flex: 1, alignItems: 'center', gap: 2 },
-  statNumber: { fontSize: 28, lineHeight: 34, fontWeight: '700', color: '#FFFFFF' },
-  statLabel: { ...typography.small, color: '#DBEAFE' },
-  statDivider: { width: 1, backgroundColor: '#3B5BB5' },
+  statNumber: { fontSize: 28, lineHeight: 34, fontFamily: fonts.bold, color: '#FFFFFF' },
+  statLabel: { ...typography.small, color: '#DBEAFE', textAlign: 'center', paddingHorizontal: spacing.sm },
+  statDivider: { width: 1, backgroundColor: 'rgba(255, 255, 255, 0.28)' },
   dayHeader: {
     ...typography.small,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     color: colors.muted,
     textTransform: 'capitalize',
     marginTop: spacing.sm,

@@ -5,7 +5,7 @@ import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon, { IconName } from './Icon';
-import { Palette, spacing, typography } from '../theme';
+import { fonts, Palette, spacing, typography } from '../theme';
 import { useColors } from '../theme/useTheme';
 import { haptics } from '../ui/haptics';
 import { useSlidingBubble } from '../ui/useSlidingBubble';
@@ -144,7 +144,7 @@ const createStyles = (colors: Palette) =>
       justifyContent: 'center',
       gap: 2,
     },
-    label: { ...typography.caption, fontWeight: '600' },
+    label: { ...typography.caption, fontFamily: fonts.semiBold },
     bubble: {
       position: 'absolute',
       left: 0,

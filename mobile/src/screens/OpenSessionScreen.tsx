@@ -32,7 +32,7 @@ import {
   StatusCard,
   TextField,
 } from '../components/ui';
-import { radius, spacing, typography, Palette } from '../theme';
+import { fonts, radius, spacing, typography, Palette } from '../theme';
 import { useColors } from '../theme/useTheme';
 import { useDialog } from '../components/Dialog';
 import Icon from '../components/Icon';
@@ -499,11 +499,11 @@ const createStyles = (colors: Palette) =>
   sessionMeta: { ...typography.small, color: colors.muted, marginTop: -spacing.sm },
   summary: { backgroundColor: colors.primary, borderRadius: radius.lg, padding: spacing.xl, gap: 4 },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  summaryEyebrow: { ...typography.caption, color: '#BFDBFE', fontWeight: '700', letterSpacing: 0.8 },
-  summaryCount: { fontSize: 24, lineHeight: 30, fontWeight: '700', color: '#FFFFFF' },
+  summaryEyebrow: { ...typography.caption, color: '#BFDBFE', fontFamily: fonts.bold, letterSpacing: 0.8 },
+  summaryCount: { fontSize: 24, lineHeight: 30, fontFamily: fonts.bold, color: '#FFFFFF' },
   summaryLine: { ...typography.small, color: '#DBEAFE' },
   durationBlock: { gap: spacing.sm },
-  durationLabel: { ...typography.small, fontWeight: '600', color: colors.text },
+  durationLabel: { ...typography.small, fontFamily: fonts.semiBold, color: colors.text },
   durationHint: { ...typography.caption, color: colors.muted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
@@ -516,7 +516,7 @@ const createStyles = (colors: Palette) =>
   },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { ...typography.small, color: colors.text },
-  chipTextActive: { color: '#FFFFFF', fontWeight: '600' },
+  chipTextActive: { color: '#FFFFFF', fontFamily: fonts.semiBold },
   actionRow: { flexDirection: 'row', gap: spacing.md },
   actionCell: { flex: 1 },
   qrCard: { alignItems: 'center', gap: spacing.md },
@@ -531,6 +531,6 @@ const createStyles = (colors: Palette) =>
   personCard: { padding: spacing.md },
   person: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   personInfo: { flex: 1 },
-  personName: { ...typography.body, fontWeight: '600', color: colors.text },
+  personName: { ...typography.body, fontFamily: fonts.semiBold, color: colors.text },
   personMeta: { ...typography.small, color: colors.muted },
 });

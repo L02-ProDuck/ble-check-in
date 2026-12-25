@@ -17,7 +17,7 @@ import {
   StatusCard,
   TextField,
 } from '../components/ui';
-import { spacing, typography, Palette } from '../theme';
+import { fonts, spacing, typography, Palette } from '../theme';
 import { useColors } from '../theme/useTheme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ManualCheckIn'>;
@@ -126,7 +126,7 @@ const createStyles = (colors: Palette) =>
   card: { padding: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   info: { flex: 1 },
-  name: { ...typography.body, fontWeight: '600', color: colors.text },
+  name: { ...typography.body, fontFamily: fonts.semiBold, color: colors.text },
   meta: { ...typography.small, color: colors.muted },
   action: { minWidth: 104 },
 });

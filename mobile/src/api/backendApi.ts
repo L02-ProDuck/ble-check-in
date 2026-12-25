@@ -7,7 +7,7 @@ const API_URL_STORAGE_KEY = 'backendApiUrl.v1';
 // Mặc định lấy từ biến môi trường EXPO_PUBLIC_API_URL lúc build APK.
 // Có thể thay đổi trực tiếp ngay trong app ở tab Cá nhân -> Máy chủ Backend.
 export const DEFAULT_API_BASE_URL = (
-  process.env.EXPO_PUBLIC_API_URL || 'https://ble-check-in-api.onrender.com'
+  process.env.EXPO_PUBLIC_API_URL || 'https://ble-check-in.onrender.com'
 ).replace(/\/+$/, '');
 
 let cachedBaseUrl: string | null = null;
@@ -21,7 +21,9 @@ export async function getApiBaseUrl(): Promise<string> {
   let resolved = DEFAULT_API_BASE_URL;
   try {
     const saved = await AsyncStorage.getItem(API_URL_STORAGE_KEY);
-    if (saved) resolved = normalizeUrl(saved);
+    if (saved && normalizeUrl(saved) !== 'https://ble-check-in-api.onrender.com') {
+      resolved = normalizeUrl(saved);
+    }
   } catch {
     resolved = DEFAULT_API_BASE_URL;
   }

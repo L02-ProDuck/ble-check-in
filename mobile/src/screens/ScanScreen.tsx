@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import * as BLE from 'react-native-ble-lite';
 import { useDialog } from '../components/Dialog';
+import { Button, Card, EmptyState, StatusCard, TextField } from '../components/ui';
 import { sessionServiceUuid } from '../ble/constants';
 import { requestBlePermissions } from '../ble/permissions';
+import { Palette, spacing, typography } from '../theme';
+import { useColors } from '../theme/useTheme';
 
 const RSSI_HISTORY_LENGTH = 10;
 
@@ -19,6 +22,8 @@ function average(values: number[]): number {
 }
 
 export default function ScanScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const dialog = useDialog();
   const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,11 +97,11 @@ export default function ScanScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Student — scan for host</Text>
+      <Text style={styles.label}>Sinh viên — quét tín hiệu</Text>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Mã phiên của máy chủ (VD: A1B2)"
+      <TextField
+        label="Mã phiên"
+        placeholder="VD: A1B2"
         autoCapitalize="characters"
         autoCorrect={false}
         maxLength={4}
@@ -106,40 +111,47 @@ export default function ScanScreen() {
       />
 
       <View style={styles.row}>
-        <View style={styles.button}>
+        <View style={styles.actionMain}>
           <Button
-            title={isScanning ? 'Stop scanning' : 'Start scanning'}
+            title={isScanning ? 'Dừng quét' : 'Bắt đầu quét'}
+            variant={isScanning ? 'danger' : 'primary'}
             onPress={isScanning ? stop : start}
           />
         </View>
-        <View style={styles.button}>
-          <Button title="Clear" onPress={() => setDevices({})} />
+        <View style={styles.actionClear}>
+          <Button title="Xoá" variant="secondary" onPress={() => setDevices({})} />
         </View>
       </View>
 
-      <Text style={styles.status}>
-        {isScanning ? '🟢 Scanning…' : '⚪ Not scanning'}
-      </Text>
-      {error && <Text style={styles.error}>{error}</Text>}
+      <StatusCard
+        tone={isScanning ? 'info' : 'neutral'}
+        icon="bluetooth"
+        title={isScanning ? 'Đang quét…' : 'Chưa quét'}
+        busy={isScanning}
+      />
+      {error ? <StatusCard tone="error" icon="alert" title="Lỗi quét Bluetooth" subtitle={error} /> : null}
 
       <FlatList
         style={styles.list}
+        contentContainerStyle={styles.listContent}
         data={deviceList}
         keyExtractor={(item) => item.deviceId}
-        ListEmptyComponent={<Text style={styles.hint}>No devices found yet.</Text>}
+        ListEmptyComponent={
+          <EmptyState icon="bluetooth" title="Chưa tìm thấy thiết bị nào." />
+        }
         renderItem={({ item }) => {
           const latest = item.rssiHistory[item.rssiHistory.length - 1];
           const avg = average(item.rssiHistory);
           const secondsAgo = Math.round((Date.now() - item.lastSeenAt) / 1000);
           return (
-            <View style={styles.card}>
-              <Text style={styles.code}>Code: {item.sessionCode.toUpperCase()}</Text>
+            <Card>
+              <Text style={styles.code}>Mã: {item.sessionCode.toUpperCase()}</Text>
               <Text style={styles.deviceId}>{item.deviceId}</Text>
-              <Text>
-                RSSI: {latest} dBm (avg of last {item.rssiHistory.length}: {avg.toFixed(1)})
+              <Text style={styles.reading}>
+                {`RSSI: ${latest} dBm (TB ${item.rssiHistory.length} lần: ${avg.toFixed(1)})`}
               </Text>
-              <Text style={styles.hint}>last seen {secondsAgo}s ago</Text>
-            </View>
+              <Text style={styles.hint}>{`Thấy cách đây ${secondsAgo} giây`}</Text>
+            </Card>
           );
         }}
       />
@@ -147,30 +159,22 @@ export default function ScanScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, paddingTop: 48 },
-  label: { fontSize: 16, color: '#555', marginBottom: 12 },
-  row: { flexDirection: 'row', gap: 12 },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 10,
-    marginBottom: 12,
-    fontSize: 16,
-  },
-  button: { marginRight: 12, minWidth: 140 },
-  status: { fontSize: 14, marginTop: 12 },
-  error: { color: 'crimson', marginTop: 12 },
-  hint: { fontSize: 12, color: '#888', marginTop: 4 },
-  list: { marginTop: 16, flex: 1 },
-  card: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 10,
-  },
-  code: { fontWeight: '700', fontSize: 16 },
-  deviceId: { fontSize: 11, color: '#999', marginBottom: 4 },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      padding: spacing.lg,
+      gap: spacing.md,
+      backgroundColor: colors.background,
+    },
+    label: { ...typography.section, color: colors.text },
+    row: { flexDirection: 'row', gap: spacing.sm },
+    actionMain: { flex: 2 },
+    actionClear: { flex: 1 },
+    list: { flex: 1 },
+    listContent: { gap: spacing.sm, paddingBottom: spacing.lg },
+    code: { ...typography.section, color: colors.link },
+    deviceId: { ...typography.caption, color: colors.muted },
+    reading: { ...typography.small, color: colors.text },
+    hint: { ...typography.caption, color: colors.muted },
+  });
