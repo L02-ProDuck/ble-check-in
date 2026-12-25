@@ -1,26 +1,48 @@
-import { Button, StyleSheet, Text, View } from 'react-native';
+import { useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { Button } from '../components/ui';
+import { Palette, spacing, typography } from '../theme';
+import { useColors } from '../theme/useTheme';
 
 export type Role = 'host' | 'student';
 
 export default function RoleSwitcher({ onSelect }: { onSelect: (role: Role) => void }) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Điểm danh gần</Text>
-      <Text style={styles.subtitle}>BLE proximity check-in — prototype</Text>
+      <Text style={styles.subtitle}>Kiểm tra tín hiệu BLE gần — thử nghiệm</Text>
 
-      <View style={styles.button}>
-        <Button title="I'm the host (advertise)" onPress={() => onSelect('host')} />
-      </View>
-      <View style={styles.button}>
-        <Button title="I'm a student (scan)" onPress={() => onSelect('student')} />
+      <View style={styles.actions}>
+        <Button title="Tôi là chủ phòng (phát BLE)" onPress={() => onSelect('host')} />
+        <Button
+          title="Tôi là sinh viên (quét BLE)"
+          variant="secondary"
+          onPress={() => onSelect('student')}
+        />
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  title: { fontSize: 24, fontWeight: '700' },
-  subtitle: { fontSize: 13, color: '#888', marginBottom: 32 },
-  button: { marginVertical: 8, minWidth: 240 },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.xl,
+      backgroundColor: colors.background,
+    },
+    title: { ...typography.display, color: colors.link, textAlign: 'center' },
+    subtitle: {
+      ...typography.small,
+      color: colors.muted,
+      textAlign: 'center',
+      marginTop: spacing.xs,
+      marginBottom: spacing.xxl,
+    },
+    actions: { width: '100%', maxWidth: 320, gap: spacing.md },
+  });

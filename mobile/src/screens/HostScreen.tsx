@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import * as BLE from 'react-native-ble-lite';
 import { useDialog } from '../components/Dialog';
+import { Button, StatusCard } from '../components/ui';
 import { randomSessionCode, sessionServiceUuid } from '../ble/constants';
 import { requestBlePermissions } from '../ble/permissions';
+import { fonts, Palette, spacing, typography } from '../theme';
+import { useColors } from '../theme/useTheme';
 
 export default function HostScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const dialog = useDialog();
   const [sessionCode] = useState(randomSessionCode);
   const [isAdvertising, setIsAdvertising] = useState(false);
@@ -52,33 +57,47 @@ export default function HostScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Host — check-in session</Text>
+      <Text style={styles.label}>Chủ phòng — phiên kiểm tra</Text>
       <Text style={styles.code}>{sessionCode.toUpperCase()}</Text>
       <Text style={styles.hint}>
         Nhập mã này trên máy quét (vai trò sinh viên) để bắt đúng tín hiệu.
       </Text>
 
-      <View style={styles.button}>
+      <View style={styles.actions}>
         <Button
-          title={isAdvertising ? 'Stop advertising' : 'Start advertising'}
+          title={isAdvertising ? 'Dừng phát tín hiệu' : 'Bắt đầu phát tín hiệu'}
+          variant={isAdvertising ? 'danger' : 'primary'}
+          icon="bluetooth"
           onPress={isAdvertising ? stop : start}
         />
+        <StatusCard
+          tone={isAdvertising ? 'success' : 'neutral'}
+          icon="bluetooth"
+          title={isAdvertising ? 'Đang phát tín hiệu' : 'Chưa phát tín hiệu'}
+          subtitle={
+            isAdvertising
+              ? 'Thiết bị ở gần có thể quét thấy.'
+              : 'Bấm bắt đầu để phát sóng BLE thử nghiệm.'
+          }
+        />
+        {error ? <StatusCard tone="error" icon="alert" title="Lỗi phát Bluetooth" subtitle={error} /> : null}
       </View>
-
-      <Text style={styles.status}>
-        {isAdvertising ? '🟢 Advertising — discoverable nearby' : '⚪ Not advertising'}
-      </Text>
-      {error && <Text style={styles.error}>{error}</Text>}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 8 },
-  label: { fontSize: 16, color: '#555' },
-  code: { fontSize: 48, fontWeight: '700', letterSpacing: 4, marginVertical: 8 },
-  hint: { fontSize: 12, color: '#888', textAlign: 'center', marginBottom: 24 },
-  button: { marginVertical: 16, minWidth: 220 },
-  status: { fontSize: 14, marginTop: 8 },
-  error: { color: 'crimson', marginTop: 12, textAlign: 'center' },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.xl,
+      gap: spacing.sm,
+      backgroundColor: colors.background,
+    },
+    label: { ...typography.body, color: colors.muted, textAlign: 'center' },
+    code: { fontSize: 48, fontFamily: fonts.bold, letterSpacing: 4, color: colors.link, marginVertical: spacing.sm },
+    hint: { ...typography.small, color: colors.muted, textAlign: 'center', marginBottom: spacing.lg },
+    actions: { width: '100%', maxWidth: 340, gap: spacing.md },
+  });

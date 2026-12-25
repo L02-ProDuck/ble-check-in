@@ -98,7 +98,9 @@ export default function ProfileScreen({ navigation }: Props) {
       <Card style={styles.profile}>
         <Avatar name={name} size={72} />
         <Text style={styles.name}>{name}</Text>
-        <Text style={styles.email}>{user?.email}</Text>
+        <Text style={styles.email} numberOfLines={1} ellipsizeMode="middle">
+          {user?.email}
+        </Text>
         {studentId ? <Text style={styles.email}>{studentId}</Text> : null}
       </Card>
 
@@ -151,6 +153,7 @@ export default function ProfileScreen({ navigation }: Props) {
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
+          style={styles.urlInput}
           value={apiUrl}
           onChangeText={setApiUrl}
         />
@@ -218,10 +221,11 @@ export default function ProfileScreen({ navigation }: Props) {
 
 const createStyles = (colors: Palette) =>
   StyleSheet.create({
-  content: { gap: spacing.lg },
+  content: { gap: spacing.lg, paddingBottom: spacing.xxl },
   profile: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl },
   name: { ...typography.title, color: colors.text },
-  email: { ...typography.small, color: colors.muted },
+  email: { ...typography.small, color: colors.muted, textAlign: 'center' },
+  urlInput: { fontSize: 13 },
   toolTitle: { ...typography.section, color: colors.text },
   toolBody: { ...typography.small, color: colors.muted },
 });

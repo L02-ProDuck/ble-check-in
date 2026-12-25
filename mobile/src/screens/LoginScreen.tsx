@@ -88,7 +88,11 @@ export default function LoginScreen({ navigation }: Props) {
         returnKeyType="next"
         onSubmitEditing={() => passwordRef.current?.focus()}
         value={email}
-        onChangeText={setEmail}
+        onChangeText={(v) => {
+          setEmail(v);
+          if (error) setError(null);
+          if (info) setInfo(null);
+        }}
       />
       <TextField
         ref={passwordRef}
@@ -98,7 +102,11 @@ export default function LoginScreen({ navigation }: Props) {
         returnKeyType="go"
         textContentType="password"
         value={password}
-        onChangeText={setPassword}
+        onChangeText={(v) => {
+          setPassword(v);
+          if (error) setError(null);
+          if (info) setInfo(null);
+        }}
         onSubmitEditing={onSubmit}
       />
       <Button title="Đăng nhập" onPress={onSubmit} loading={submitting} />

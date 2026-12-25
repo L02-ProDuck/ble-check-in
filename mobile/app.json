@@ -38,7 +38,8 @@
           "cameraPermission": "Điểm danh gần sử dụng camera để quét mã QR điểm danh dự phòng",
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      "expo-font"
     ],
     "extra": {
       "apiBaseUrl": "https://ble-check-in-api.onrender.com"

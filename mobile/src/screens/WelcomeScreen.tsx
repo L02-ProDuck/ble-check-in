@@ -4,7 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
 import { Button, Card, Screen } from '../components/ui';
 import Icon from '../components/Icon';
-import { radius, spacing, typography, Palette } from '../theme';
+import { fonts, radius, spacing, typography, Palette } from '../theme';
 import { useColors } from '../theme/useTheme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Welcome'>;
@@ -62,8 +62,8 @@ const createStyles = (colors: Palette) =>
     justifyContent: 'center',
   },
   titleBlock: { gap: spacing.sm },
-  eyebrow: { ...typography.caption, color: colors.accent, fontWeight: '700', letterSpacing: 1 },
-  title: { fontSize: 36, lineHeight: 42, fontWeight: '800', color: colors.link },
+  eyebrow: { ...typography.caption, color: colors.accent, fontFamily: fonts.bold, letterSpacing: 1 },
+  title: { fontSize: 36, lineHeight: 42, fontFamily: fonts.bold, color: colors.link },
   subtitle: { ...typography.body, color: colors.muted },
   flow: { backgroundColor: colors.accentLight, borderColor: colors.accentBorder },
   flowTitle: { ...typography.section, color: colors.link },

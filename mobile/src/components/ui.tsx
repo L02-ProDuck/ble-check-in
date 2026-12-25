@@ -29,7 +29,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import AnimatedCheck from './AnimatedCheck';
 import Icon, { IconName } from './Icon';
-import { radius, spacing, Tone, typography, toneColorsFor, Palette } from '../theme';
+import { fonts, radius, spacing, Tone, typography, toneColorsFor, Palette } from '../theme';
 import { useColors, useTheme } from '../theme/useTheme';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { haptics } from '../ui/haptics';
@@ -106,7 +106,7 @@ export function Screen({
       {keyboard ? (
         <KeyboardAvoidingView
           style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior="padding"
         >
           {inner}
         </KeyboardAvoidingView>
@@ -212,7 +212,10 @@ export function Button({
       accessibilityState={{ disabled: inactive, busy: loading }}
       style={[
         styles.button,
-        { backgroundColor: inactive && variant !== 'ghost' ? colors.disabled : palette.bg },
+        {
+          backgroundColor: disabled && !loading && variant !== 'ghost' ? colors.disabled : palette.bg,
+          opacity: loading ? 0.78 : 1,
+        },
         press.style,
       ]}
     >
@@ -343,7 +346,9 @@ export function Badge({ label, tone = 'neutral' }: { label: string; tone?: Tone 
   const t = toneColorsFor(colors)[tone];
   return (
     <View style={[styles.badge, { backgroundColor: t.bg }]}>
-      <Text style={[styles.badgeText, { color: t.fg }]}>{label}</Text>
+      <Text style={[styles.badgeText, { color: t.fg }]} numberOfLines={1}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -482,7 +487,7 @@ export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
         justifyContent: 'center',
       }}
     >
-      <Text style={{ color: colors.link, fontWeight: '700', fontSize: size * 0.36 }}>
+      <Text style={{ color: colors.link, fontFamily: fonts.bold, fontSize: size * 0.36 }}>
         {initials || '?'}
       </Text>
     </View>
@@ -750,7 +755,7 @@ const createStyles = (colors: Palette) =>
   StyleSheet.create({
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: colors.background },
-  screenContent: { padding: spacing.lg, gap: spacing.md },
+  screenContent: { padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
   footer: {
     padding: spacing.lg,
     gap: spacing.sm,
@@ -779,16 +784,23 @@ const createStyles = (colors: Palette) =>
   button: {
     minHeight: 48,
     borderRadius: radius.md,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
   },
-  buttonText: { ...typography.button },
+  buttonText: {
+    ...typography.button,
+    textAlign: 'center',
+    flexShrink: 1,
+    paddingHorizontal: 2,
+    includeFontPadding: false,
+  },
 
   field: { gap: 6 },
-  fieldLabel: { ...typography.small, color: colors.text, fontWeight: '600' },
+  fieldLabel: { ...typography.small, color: colors.text, fontFamily: fonts.semiBold },
   inputWrap: {
     minHeight: 48,
     borderWidth: 1,
@@ -803,6 +815,7 @@ const createStyles = (colors: Palette) =>
     paddingHorizontal: spacing.md,
     color: colors.text,
     fontSize: 15,
+    fontFamily: fonts.regular,
   },
   inputWithToggle: { paddingRight: 64 },
   inputToggle: {
@@ -812,7 +825,7 @@ const createStyles = (colors: Palette) =>
     bottom: 0,
     justifyContent: 'center',
   },
-  inputToggleText: { ...typography.small, fontWeight: '600', color: colors.link },
+  inputToggleText: { ...typography.small, fontFamily: fonts.semiBold, color: colors.link },
   fieldHint: { ...typography.caption, color: colors.muted },
 
   closeButton: {
@@ -858,8 +871,8 @@ const createStyles = (colors: Palette) =>
   },
   segmentLens: { position: 'absolute', left: 0, top: 0, height: 40, flexDirection: 'row' },
   segment: { flex: 1, height: 40, alignItems: 'center', justifyContent: 'center' },
-  segmentText: { ...typography.small, fontWeight: '600', color: colors.muted },
-  segmentTextOn: { ...typography.small, fontWeight: '600', color: '#FFFFFF' },
+  segmentText: { ...typography.small, fontFamily: fonts.semiBold, color: colors.muted },
+  segmentTextOn: { ...typography.small, fontFamily: fonts.semiBold, color: '#FFFFFF' },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -870,11 +883,16 @@ const createStyles = (colors: Palette) =>
   },
   badge: {
     alignSelf: 'flex-start',
+    flexShrink: 0,
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: radius.pill,
   },
-  badgeText: { ...typography.caption, fontWeight: '600' },
+  badgeText: {
+    ...typography.caption,
+    fontFamily: fonts.semiBold,
+    includeFontPadding: false,
+  },
   statusCard: {
     flexDirection: 'row',
     alignItems: 'center',
